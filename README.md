@@ -3,7 +3,7 @@
 A multipage luxury lifestyle and editorial website built for **DIXA**, featuring a custom blush-and-plum visual identity, pink leopard print side borders, a private drag-and-drop **`/admin` Studio**, Spotlight subscriber exclusivity, and full-stack **Razorpay UPI / Cards / Netbanking** subscription billing in **INR (`₹`)**.
 
 - **Live Preview:** https://thedixaclub.pages.dev/
-- **Repository:** https://github.com/ARJUN-RAJESH-24/DIXA--Lifestyle-Blog
+- **Repository:** https://github.com/ARJUN-RAJESH-24/DIXA-Lifestyle-Blog
 - **Official Contact:** `thedixaclubofficial@gmail.com`
 
 ---
