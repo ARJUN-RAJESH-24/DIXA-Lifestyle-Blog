@@ -1,0 +1,11 @@
+name = "thedixaclub"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dixa-db"
+database_id = "f0eefaf3-23b8-4285-87b6-a89921566372"
+
+[vars]
+ADMIN_EMAIL = "thedixaclubofficial@gmail.com"

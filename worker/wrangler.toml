@@ -1,0 +1,30 @@
+name = "dixa-api"
+main = "index.js"
+compatibility_date = "2025-12-01"
+
+# D1 Serverless SQLite Database (Free: 5 GB storage, 5M reads/day, always on)
+# Create with: npx wrangler d1 create dixa-db
+# Then paste the returned database_id below!
+[[d1_databases]]
+binding = "DB"
+database_name = "dixa-db"
+database_id = "f0eefaf3-23b8-4285-87b6-a89921566372"
+
+# Optional R2 Object Storage (Free: 10 GB storage, 0 egress fees)
+# Leave commented out to store uploads directly inside D1 (no card required!)
+# Uncomment after running: npx wrangler r2 bucket create dixa-media
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "dixa-media"
+
+[vars]
+# Comma-separated allowed frontend origins (your Cloudflare Pages URL + custom domain)
+CORS_ORIGIN = "http://localhost:5173"
+ADMIN_EMAIL = "thedixaclubofficial@gmail.com"
+
+# Store these as encrypted Wrangler secrets (never commit them!):
+#   npx wrangler secret put JWT_SECRET
+#   npx wrangler secret put ADMIN_PASSWORD
+#   npx wrangler secret put RAZORPAY_KEY_ID
+#   npx wrangler secret put RAZORPAY_KEY_SECRET
+#   npx wrangler secret put RAZORPAY_WEBHOOK_SECRET
