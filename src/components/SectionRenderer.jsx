@@ -7,6 +7,7 @@ import PostCard from "./PostCard";
 import SpotlightCarousel from "./SpotlightCarousel";
 import InstagramStrip from "./InstagramStrip";
 import NewsletterBox from "./NewsletterBox";
+import { safeHref } from "../lib/types";
 
 export default function SectionRenderer({ section }) {
   const { site } = useSite();
@@ -76,9 +77,9 @@ export default function SectionRenderer({ section }) {
                   {d.ctaLabel &&
                     (isExternal ? (
                       <a
-                        href={d.ctaLink}
+                        href={safeHref(d.ctaLink)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="mt-6 px-7 py-3 bg-[var(--color-plum)] text-white ui-label text-[9.5px] hover:bg-[var(--color-accent-deep)] transition-colors shadow-sm"
                       >
                         {d.ctaLabel}
@@ -261,7 +262,7 @@ export default function SectionRenderer({ section }) {
                 );
                 if (isHash) {
                   return (
-                    <a key={card.id} href={card.link}>
+                    <a key={card.id} href={safeHref(card.link)}>
                       {inner}
                     </a>
                   );

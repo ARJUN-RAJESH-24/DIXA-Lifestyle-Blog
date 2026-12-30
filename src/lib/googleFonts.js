@@ -60,9 +60,32 @@ const loadedGoogleFamilies = new Set([
 ]);
 const loadedCustomFontKeys = new Set();
 
+function sanitizeFontFamily(family) {
+  return String(family || "")
+    .replace(/[^a-zA-Z0-9 _-]/g, "")
+    .trim()
+    .slice(0, 64);
+}
+
+function sanitizeColor(color, fallback) {
+  const s = String(color || "").trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s;
+  return fallback;
+}
+
+function sanitizeFontUrl(url) {
+  const s = String(url || "").trim();
+  if (s.startsWith("/api/media/") && /^\/api\/media\/[a-zA-Z0-9_-]+$/.test(s)) return s;
+  if (/^https?:\/\/[^"'()\\\s]+$/i.test(s)) return s;
+  if (/^data:(font\/(ttf|otf|woff2?)|application\/(x-font-ttf|font-woff2?|vnd\.ms-fontobject|octet-stream));base64,[a-zA-Z0-9+/=]+$/i.test(s)) {
+    return s;
+  }
+  return "";
+}
+
 export function loadGoogleFont(family) {
   if (!family || typeof document === "undefined") return;
-  const clean = family.trim();
+  const clean = sanitizeFontFamily(family);
   if (!clean || loadedGoogleFamilies.has(clean)) return;
 
   const id = `gfont-${clean.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
@@ -82,21 +105,24 @@ export function loadGoogleFont(family) {
 
 export function registerCustomFontFace(fontObj) {
   if (!fontObj?.family || !fontObj?.dataUrl || typeof document === "undefined") return;
-  const key = `${fontObj.family}::${fontObj.id || ""}`;
+  const safeFamily = sanitizeFontFamily(fontObj.family);
+  const safeUrl = sanitizeFontUrl(fontObj.dataUrl);
+  if (!safeFamily || !safeUrl) return;
+  const key = `${safeFamily}::${fontObj.id || ""}`;
   if (loadedCustomFontKeys.has(key)) return;
 
-  const styleId = `cfont-${fontObj.id || fontObj.family.replace(/[^a-z0-9]+/gi, "-")}`;
+  const styleId = `cfont-${String(fontObj.id || safeFamily).replace(/[^a-z0-9_-]+/gi, "-")}`;
   let styleEl = document.getElementById(styleId);
   if (!styleEl) {
     styleEl = document.createElement("style");
     styleEl.id = styleId;
     document.head.appendChild(styleEl);
   }
-  const format = detectFontFormat(fontObj.fileName || fontObj.dataUrl);
+  const format = detectFontFormat(fontObj.fileName || safeUrl);
   styleEl.textContent = `
     @font-face {
-      font-family: "${fontObj.family.replace(/"/g, "")}";
-      src: url("${fontObj.dataUrl}") format("${format}");
+      font-family: "${safeFamily}";
+      src: url("${safeUrl}") format("${format}");
       font-weight: 100 900;
       font-style: normal;
       font-display: swap;
@@ -127,23 +153,23 @@ export function applyThemeToDocument(theme, customFonts = []) {
   if (theme.uiFont && !customNames.has(theme.uiFont)) loadGoogleFont(theme.uiFont);
   if (theme.scriptFont && !customNames.has(theme.scriptFont)) loadGoogleFont(theme.scriptFont);
 
-  root.style.setProperty("--color-bg", theme.background || "#fff9fc");
-  root.style.setProperty("--color-ink", theme.ink || "#15070c");
-  root.style.setProperty("--color-muted", theme.muted || "#7a5869");
-  root.style.setProperty("--color-border", theme.border || "#ead4df");
-  root.style.setProperty("--color-accent", theme.accent || "#ee91b9");
-  root.style.setProperty("--color-accent-deep", theme.accentDeep || "#db5c9d");
-  root.style.setProperty("--color-gold", theme.gold || "#a6924e");
-  root.style.setProperty("--color-lilac", theme.lilac || "#d6ccd8");
-  root.style.setProperty("--color-blush", theme.blush || "#fad8e8");
-  root.style.setProperty("--color-plum", theme.plum || "#64384f");
-  root.style.setProperty("--color-surface", theme.surface || "#fdf1f6");
-  root.style.setProperty("--color-dark", theme.dark || "#2a1220");
-  root.style.setProperty("--color-dark-text", theme.darkText || "#fff7fb");
-  root.style.setProperty("--font-heading", `"${theme.headingFont || "Bodoni Moda"}"`);
-  root.style.setProperty("--font-body", `"${theme.bodyFont || "Cormorant Garamond"}"`);
-  root.style.setProperty("--font-ui", `"${theme.uiFont || "Montserrat"}"`);
-  root.style.setProperty("--font-script", `"${theme.scriptFont || "Great Vibes"}"`);
+  root.style.setProperty("--color-bg", sanitizeColor(theme.background, "#fff9fc"));
+  root.style.setProperty("--color-ink", sanitizeColor(theme.ink, "#15070c"));
+  root.style.setProperty("--color-muted", sanitizeColor(theme.muted, "#7a5869"));
+  root.style.setProperty("--color-border", sanitizeColor(theme.border, "#ead4df"));
+  root.style.setProperty("--color-accent", sanitizeColor(theme.accent, "#ee91b9"));
+  root.style.setProperty("--color-accent-deep", sanitizeColor(theme.accentDeep, "#db5c9d"));
+  root.style.setProperty("--color-gold", sanitizeColor(theme.gold, "#a6924e"));
+  root.style.setProperty("--color-lilac", sanitizeColor(theme.lilac, "#d6ccd8"));
+  root.style.setProperty("--color-blush", sanitizeColor(theme.blush, "#fad8e8"));
+  root.style.setProperty("--color-plum", sanitizeColor(theme.plum, "#64384f"));
+  root.style.setProperty("--color-surface", sanitizeColor(theme.surface, "#fdf1f6"));
+  root.style.setProperty("--color-dark", sanitizeColor(theme.dark, "#2a1220"));
+  root.style.setProperty("--color-dark-text", sanitizeColor(theme.darkText, "#fff7fb"));
+  root.style.setProperty("--font-heading", `"${sanitizeFontFamily(theme.headingFont) || "Bodoni Moda"}"`);
+  root.style.setProperty("--font-body", `"${sanitizeFontFamily(theme.bodyFont) || "Cormorant Garamond"}"`);
+  root.style.setProperty("--font-ui", `"${sanitizeFontFamily(theme.uiFont) || "Montserrat"}"`);
+  root.style.setProperty("--font-script", `"${sanitizeFontFamily(theme.scriptFont) || "Great Vibes"}"`);
   root.style.setProperty("--heading-style", theme.italicHeadings ? "italic" : "normal");
   root.style.setProperty("--body-font-size", `${theme.bodySize || 19}px`);
   root.style.setProperty("--body-line-height", `${theme.lineHeight || 30}px`);

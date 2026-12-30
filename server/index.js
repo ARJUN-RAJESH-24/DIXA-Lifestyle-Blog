@@ -28,7 +28,16 @@ const DIST_DIR = path.join(ROOT_DIR, "dist");
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
 
-// CORS — allow Cloudflare Pages origin(s) & local dev
+// Security response headers
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  next();
+});
+
+// Strict CORS — only reflect explicitly configured origins!
 const allowedOrigins = (process.env.CORS_ORIGIN || "")
   .split(",")
   .map((s) => s.trim())
@@ -36,10 +45,37 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "")
 
 app.use(
   cors({
-    origin: allowedOrigins.length ? allowedOrigins : true,
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true); // same-origin / curl / server-to-server
+      if (allowedOrigins.includes(origin)) return cb(null, true);
+      if (process.env.NODE_ENV !== "production" && /^http:\/\/localhost:\d+$/.test(origin)) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    },
     credentials: true,
   })
 );
+
+// Simple sliding-window rate limiter
+const rateBuckets = new Map();
+function rateLimit(prefix, limit, windowMs) {
+  return (req, res, next) => {
+    const ip = req.ip || req.headers["x-forwarded-for"] || "unknown";
+    const key = `${prefix}:${ip}`;
+    const now = Date.now();
+    const entry = rateBuckets.get(key);
+    if (!entry || now > entry.resetAt) {
+      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    if (entry.count >= limit) {
+      return res.status(429).json({ error: "Too many requests. Please try again later." });
+    }
+    entry.count += 1;
+    next();
+  };
+}
 
 async function seedAdmin() {
   const row = await queryOne("SELECT COUNT(*) AS c FROM admins");
@@ -47,11 +83,13 @@ async function seedAdmin() {
   if (count > 0) return;
 
   const email = (process.env.ADMIN_EMAIL || "thedixaclubofficial@gmail.com").trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD || "dixa-admin-2026";
+  const password = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === "production" ? "" : "dixa-admin-2026");
+  if (!password) {
+    console.warn("[ADMIN] ADMIN_PASSWORD is not set in production! Admin login remains disabled until ADMIN_PASSWORD is set.");
+    return;
+  }
   if (!process.env.ADMIN_PASSWORD) {
-    console.warn(
-      `[ADMIN] First boot default login created: ${email} / ${password} — CHANGE THIS in env vars or Admin Settings before hosting publicly!`
-    );
+    console.warn(`[ADMIN] Local dev login created: ${email} / ${password}`);
   }
   const hash = bcrypt.hashSync(password, 10);
   await execute("INSERT INTO admins (email, password_hash, created_at) VALUES (?, ?, ?)", [
@@ -199,14 +237,36 @@ app.post("/api/payments/webhook", express.raw({ type: "application/json" }), asy
 
 app.use(express.json({ limit: "25mb" }));
 
-// File uploads stored inside DB (persistent across Render Free ephemeral restarts!)
-const ALLOWED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".ttf", ".otf", ".woff", ".woff2"]);
+// File uploads stored inside DB — SVG excluded to prevent Stored XSS!
+const SAFE_UPLOAD_TYPES = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
+function matchesMagicBytes(buf, ext) {
+  if (!buf || buf.length < 12) return false;
+  if (ext === ".jpg" || ext === ".jpeg") return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (ext === ".png") return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  if (ext === ".gif") return buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38;
+  if (ext === ".webp") return buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+  if (ext === ".woff") return buf[0] === 0x77 && buf[1] === 0x4f && buf[2] === 0x46 && buf[3] === 0x46;
+  if (ext === ".woff2") return buf[0] === 0x77 && buf[1] === 0x4f && buf[2] === 0x46 && buf[3] === 0x32;
+  if (ext === ".otf") return buf[0] === 0x4f && buf[1] === 0x54 && buf[2] === 0x54 && buf[3] === 0x4f;
+  if (ext === ".ttf") return (buf[0] === 0x00 && buf[1] === 0x01 && buf[2] === 0x00 && buf[3] === 0x00) || (buf[0] === 0x74 && buf[1] === 0x72 && buf[2] === 0x75 && buf[3] === 0x65);
+  return false;
+}
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || "").toLowerCase();
-    if (!ALLOWED_EXT.has(ext)) return cb(new Error("Unsupported file type."));
+    if (!SAFE_UPLOAD_TYPES[ext]) return cb(new Error("Unsupported file type."));
     cb(null, true);
   },
 });
@@ -225,13 +285,18 @@ async function healthHandler(_req, res) {
 app.get("/health", healthHandler);
 app.get("/api/health", healthHandler);
 
-// Serve persistent uploaded images/fonts from DB
+// Serve persistent uploaded images/fonts from DB with sandbox headers
 app.get("/api/media/:id", async (req, res) => {
   try {
+    if (!/^[a-zA-Z0-9-]+$/.test(req.params.id)) return res.status(404).end();
     const file = await getMediaFile(req.params.id);
     if (!file) return res.status(404).end();
-    res.setHeader("Content-Type", file.mimeType || "application/octet-stream");
+    const safeCt = Object.values(SAFE_UPLOAD_TYPES).includes(file.mimeType)
+      ? file.mimeType
+      : "application/octet-stream";
+    res.setHeader("Content-Type", safeCt);
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
     res.send(file.buffer);
   } catch (err) {
     console.error("[MEDIA] Error:", err);
@@ -255,7 +320,7 @@ app.get("/api/site", async (_req, res) => {
   }
 });
 
-app.post("/api/newsletter", async (req, res) => {
+app.post("/api/newsletter", rateLimit("nl", 15, 15 * 60 * 1000), async (req, res) => {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -272,7 +337,7 @@ app.post("/api/newsletter", async (req, res) => {
   }
 });
 
-app.post("/api/contact", async (req, res) => {
+app.post("/api/contact", rateLimit("msg", 10, 15 * 60 * 1000), async (req, res) => {
   try {
     const name = String(req.body?.name || "").trim();
     const email = String(req.body?.email || "").trim().toLowerCase();
@@ -306,7 +371,7 @@ app.get("/api/payments/config", (_req, res) => {
   });
 });
 
-app.post("/api/payments/create-order", async (req, res) => {
+app.post("/api/payments/create-order", rateLimit("pay", 15, 15 * 60 * 1000), async (req, res) => {
   try {
     const { planId, billing = "yearly", tierIndex = 0, name = "", email = "", phone = "" } = req.body || {};
     const cleanName = String(name).trim();
@@ -504,7 +569,7 @@ app.get("/api/membership/me", async (req, res) => {
 // ------------------------------------------------------------------
 // Admin Auth
 // ------------------------------------------------------------------
-app.post("/api/auth/login", async (req, res) => {
+app.post("/api/auth/login", rateLimit("login", 10, 15 * 60 * 1000), async (req, res) => {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
@@ -573,9 +638,14 @@ app.post("/api/upload", requireAdmin, (req, res) => {
     if (err) return res.status(400).json({ error: err.message || "Upload failed." });
     if (!req.file) return res.status(400).json({ error: "No file uploaded." });
     try {
+      const ext = path.extname(req.file.originalname || "").toLowerCase();
+      const safeMime = SAFE_UPLOAD_TYPES[ext];
+      if (!safeMime || !matchesMagicBytes(req.file.buffer, ext)) {
+        return res.status(400).json({ error: "File contents do not match an allowed image/font type." });
+      }
       const saved = await saveMediaFile({
-        filename: req.file.originalname || "upload",
-        mimeType: req.file.mimetype || "application/octet-stream",
+        filename: String(req.file.originalname || "upload").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120),
+        mimeType: safeMime,
         buffer: req.file.buffer,
       });
       res.json({ ok: true, ...saved });

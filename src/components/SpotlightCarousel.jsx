@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Lock, Sparkles, Unlock } from "lucide-react";
 import { useSite } from "../context/SiteContext";
 import EditorialImage from "./EditorialImage";
+import { safeHref } from "../lib/types";
 
 export default function SpotlightCarousel({
   items = [],
@@ -122,7 +123,7 @@ export default function SpotlightCarousel({
                 </div>
               );
               return isExternal ? (
-                <a key={item.id} href={targetLink} target="_blank" rel="noreferrer">
+                <a key={item.id} href={safeHref(targetLink)} target="_blank" rel="noopener noreferrer">
                   {cardContent}
                 </a>
               ) : (

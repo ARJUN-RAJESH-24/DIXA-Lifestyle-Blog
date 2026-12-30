@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Facebook, Instagram, Share2, Youtube } from "lucide-react";
 import { useSite } from "../context/SiteContext";
+import { safeHref } from "../lib/types";
 import NewsletterBox from "./NewsletterBox";
 
 export default function Footer() {
@@ -45,9 +46,9 @@ export default function Footer() {
             <div className="flex items-center gap-3">
               {socials.instagram && (
                 <a
-                  href={socials.instagram}
+                  href={safeHref(socials.instagram)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   aria-label="Instagram"
                   className="w-9 h-9 border border-[var(--color-border)] flex items-center justify-center hover:border-[var(--color-ink)] hover:bg-[var(--color-accent)] transition-colors"
                 >
@@ -56,9 +57,9 @@ export default function Footer() {
               )}
               {socials.facebook && (
                 <a
-                  href={socials.facebook}
+                  href={safeHref(socials.facebook)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   aria-label="Facebook"
                   className="w-9 h-9 border border-[var(--color-border)] flex items-center justify-center hover:border-[var(--color-ink)] hover:bg-[var(--color-accent)] transition-colors"
                 >
@@ -67,9 +68,9 @@ export default function Footer() {
               )}
               {socials.pinterest && (
                 <a
-                  href={socials.pinterest}
+                  href={safeHref(socials.pinterest)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   aria-label="Pinterest"
                   className="w-9 h-9 border border-[var(--color-border)] flex items-center justify-center hover:border-[var(--color-ink)] hover:bg-[var(--color-accent)] transition-colors"
                 >
@@ -78,9 +79,9 @@ export default function Footer() {
               )}
               {socials.youtube && (
                 <a
-                  href={socials.youtube}
+                  href={safeHref(socials.youtube)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   aria-label="YouTube"
                   className="w-9 h-9 border border-[var(--color-border)] flex items-center justify-center hover:border-[var(--color-ink)] hover:bg-[var(--color-accent)] transition-colors"
                 >

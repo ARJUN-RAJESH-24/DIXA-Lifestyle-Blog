@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Instagram, X } from "lucide-react";
 import EditorialImage from "./EditorialImage";
 import { useSite } from "../context/SiteContext";
+import { safeHref } from "../lib/types";
 
 export default function InstagramStrip({ items = [], heading = "Instagram", columns = 6, showHandle = true }) {
   const { site } = useSite();
@@ -22,9 +23,9 @@ export default function InstagramStrip({ items = [], heading = "Instagram", colu
           <h3 className="font-heading italic text-[28px] text-[var(--color-ink)]">{heading}</h3>
           {showHandle && site.brand?.instagramHandle && (
             <a
-              href={site.brand.instagramUrl || site.brand?.socials?.instagram || "#"}
+              href={safeHref(site.brand.instagramUrl || site.brand?.socials?.instagram)}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 mt-1 ui-label text-[9px] text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors"
             >
               <Instagram size={11} />
@@ -84,9 +85,9 @@ export default function InstagramStrip({ items = [], heading = "Instagram", colu
               </div>
               {active.link && (
                 <a
-                  href={active.link}
+                  href={safeHref(active.link)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="ui-label text-[9px] px-4 py-2 bg-[var(--color-dark)] text-white shrink-0 hover:opacity-85"
                 >
                   View

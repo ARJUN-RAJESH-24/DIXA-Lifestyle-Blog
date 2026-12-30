@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { getAspectStyle, getImageFilter, normalizeImage } from "../lib/types";
+import { getAspectStyle, getImageFilter, normalizeImage, safeImageSrc } from "../lib/types";
 import { resolveApiUrl } from "../lib/api";
 
 export default function EditorialImage({
@@ -55,7 +55,7 @@ export default function EditorialImage({
           </div>
         ) : (
           <img
-            src={resolveApiUrl(img.src)}
+            src={resolveApiUrl(safeImageSrc(img.src))}
             alt={img.alt || ""}
             loading="lazy"
             onError={() => setFailed(true)}

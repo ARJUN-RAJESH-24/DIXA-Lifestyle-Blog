@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useSite } from "../context/SiteContext";
 import { resolveApiUrl } from "../lib/api";
+import { safeHref } from "../lib/types";
 import DixaWordmark from "./DixaWordmark";
 
 export default function Header() {
@@ -41,22 +42,22 @@ export default function Header() {
   const renderSocialLinks = (iconSize = 13) => (
     <div className="flex items-center gap-3.5 text-[var(--color-ink)]">
       {socials.instagram && (
-        <a href={socials.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="hover:text-[var(--color-accent)] transition-colors">
+        <a href={safeHref(socials.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hover:text-[var(--color-accent)] transition-colors">
           <Instagram size={iconSize} />
         </a>
       )}
       {socials.facebook && (
-        <a href={socials.facebook} target="_blank" rel="noreferrer" aria-label="Facebook" className="hover:text-[var(--color-accent)] transition-colors">
+        <a href={safeHref(socials.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="hover:text-[var(--color-accent)] transition-colors">
           <Facebook size={iconSize} />
         </a>
       )}
       {socials.pinterest && (
-        <a href={socials.pinterest} target="_blank" rel="noreferrer" aria-label="Pinterest" className="hover:text-[var(--color-accent)] transition-colors">
+        <a href={safeHref(socials.pinterest)} target="_blank" rel="noopener noreferrer" aria-label="Pinterest" className="hover:text-[var(--color-accent)] transition-colors">
           <Share2 size={iconSize} />
         </a>
       )}
       {socials.youtube && (
-        <a href={socials.youtube} target="_blank" rel="noreferrer" aria-label="YouTube" className="hover:text-[var(--color-accent)] transition-colors">
+        <a href={safeHref(socials.youtube)} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="hover:text-[var(--color-accent)] transition-colors">
           <Youtube size={iconSize} />
         </a>
       )}

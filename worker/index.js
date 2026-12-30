@@ -1,14 +1,75 @@
 /**
- * DIXA Native 24/7 Edge Backend for Cloudflare Workers + D1 + optional R2
- * - Zero cold starts, always on, free commercial use
- * - Uses Web Crypto API (PBKDF2-SHA256 passwords, HS256 JWTs, HMAC-SHA256 Razorpay verification)
- * - Uses R2 bucket (env.MEDIA) for uploads when bound, otherwise stores media cleanly in D1 (media_files)
+ * DIXA Native 24/7 Edge Backend for Cloudflare Workers + Pages Functions + D1 + optional R2
+ * Security hardened:
+ *  - Web Crypto PBKDF2-SHA256 passwords, HS256-pinned JWTs, HMAC-SHA256 Razorpay verification
+ *  - Strict MIME + magic-byte upload validation (no SVG XSS!), sandboxed media responses
+ *  - Strict CORS (no wildcard origin reflection with credentials)
+ *  - Per-isolate sliding-window rate limiting on login, forms, and order creation
+ *  - Input length validation & security response headers
  */
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-const ALLOWED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".ttf", ".otf", ".woff", ".woff2"]);
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB (safe for D1/R2 free tiers)
+
+// SVG intentionally excluded to prevent Stored XSS on same origin!
+const SAFE_UPLOAD_TYPES = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+
+// In-memory per-isolate rate limiter (mitigates brute-force & spam bursts)
+const rateBuckets = new Map();
+function checkRateLimit(key, limit, windowMs) {
+  const now = Date.now();
+  const entry = rateBuckets.get(key);
+  if (!entry || now > entry.resetAt) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    if (rateBuckets.size > 5000) {
+      for (const [k, v] of rateBuckets) {
+        if (now > v.resetAt) rateBuckets.delete(k);
+      }
+    }
+    return true;
+  }
+  if (entry.count >= limit) return false;
+  entry.count += 1;
+  return true;
+}
+
+function getClientIp(request) {
+  return request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() || "unknown";
+}
+
+function matchesMagicBytes(bytes, ext) {
+  if (bytes.length < 12) return false;
+  if (ext === ".jpg" || ext === ".jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (ext === ".png") return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  if (ext === ".gif") return bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38;
+  if (ext === ".webp") {
+    return (
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+    );
+  }
+  if (ext === ".woff") return bytes[0] === 0x77 && bytes[1] === 0x4f && bytes[2] === 0x46 && bytes[3] === 0x46;
+  if (ext === ".woff2") return bytes[0] === 0x77 && bytes[1] === 0x4f && bytes[2] === 0x46 && bytes[3] === 0x32;
+  if (ext === ".otf") return bytes[0] === 0x4f && bytes[1] === 0x54 && bytes[2] === 0x54 && bytes[3] === 0x4f;
+  if (ext === ".ttf") {
+    return (
+      (bytes[0] === 0x00 && bytes[1] === 0x01 && bytes[2] === 0x00 && bytes[3] === 0x00) ||
+      (bytes[0] === 0x74 && bytes[1] === 0x72 && bytes[2] === 0x75 && bytes[3] === 0x65)
+    );
+  }
+  return false;
+}
 
 // ---------- Base64URL & Hex Helpers ----------
 function toBase64Url(bytes) {
@@ -37,7 +98,7 @@ function timingSafeEqualStr(a, b) {
   return diff === 0;
 }
 
-// ---------- Web Crypto HMAC & JWT ----------
+// ---------- Web Crypto HMAC & HS256-Pinned JWT ----------
 async function hmacSha256(secret, data) {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -63,6 +124,12 @@ async function verifyJwt(token, secret) {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [h, b, s] = parts;
+  try {
+    const header = JSON.parse(dec.decode(fromBase64Url(h)));
+    if (header.alg !== "HS256" || header.typ !== "JWT") return null;
+  } catch {
+    return null;
+  }
   const expected = toBase64Url(await hmacSha256(secret, `${h}.${b}`));
   if (!timingSafeEqualStr(s, expected)) return null;
   try {
@@ -74,7 +141,7 @@ async function verifyJwt(token, secret) {
   }
 }
 
-// ---------- Web Crypto PBKDF2-SHA256 Password Hashing (<1ms CPU) ----------
+// ---------- Web Crypto PBKDF2-SHA256 Password Hashing ----------
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iterations = 100000;
@@ -85,15 +152,26 @@ async function hashPassword(password) {
 
 async function verifyPassword(password, stored) {
   if (!stored || !stored.startsWith("pbkdf2$")) return false;
-  const [, iterStr, saltHex, hashHex] = stored.split("$");
-  const iterations = Number(iterStr) || 100000;
+  const parts = stored.split("$");
+  if (parts.length !== 4) return false;
+  const [, iterStr, saltHex, hashHex] = parts;
+  const iterations = Number(iterStr);
+  if (!Number.isFinite(iterations) || iterations < 10000 || iterations > 500000) return false;
+  if (!/^[0-9a-f]+$/i.test(saltHex) || !/^[0-9a-f]+$/i.test(hashHex)) return false;
   const salt = new Uint8Array(saltHex.match(/.{2}/g).map((x) => parseInt(x, 16)));
   const keyMat = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, keyMat, 256);
   return timingSafeEqualStr(toHex(bits), hashHex);
 }
 
-// ---------- CORS & JSON Response ----------
+// ---------- Strict CORS & Security Headers ----------
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+};
+
 function buildCorsHeaders(request, env) {
   const reqOrigin = request.headers.get("Origin") || "";
   const allowed = String(env.CORS_ORIGIN || "")
@@ -101,19 +179,15 @@ function buildCorsHeaders(request, env) {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  let allowOrigin = "*";
-  if (allowed.length) {
-    allowOrigin = allowed.includes(reqOrigin) ? reqOrigin : allowed[0];
-  } else if (reqOrigin) {
-    allowOrigin = reqOrigin;
+  const headers = { ...SECURITY_HEADERS, Vary: "Origin" };
+  // Same-origin requests need no CORS header; only allow explicitly listed origins!
+  if (reqOrigin && allowed.includes(reqOrigin)) {
+    headers["Access-Control-Allow-Origin"] = reqOrigin;
+    headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization";
+    headers["Access-Control-Allow-Credentials"] = "true";
   }
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type,Authorization",
-    "Access-Control-Allow-Credentials": "true",
-    Vary: "Origin",
-  };
+  return headers;
 }
 
 function json(data, status = 200, cors = {}) {
@@ -143,7 +217,7 @@ async function ensureAdminSeeded(env) {
   if (Number(row?.c || 0) > 0) return;
   const email = String(env.ADMIN_EMAIL || "thedixaclubofficial@gmail.com").trim().toLowerCase();
   const password = String(env.ADMIN_PASSWORD || "").trim();
-  if (!password) return; // require ADMIN_PASSWORD secret to be configured before first sign-in
+  if (!password) return;
   const hash = await hashPassword(password);
   await env.DB.prepare("INSERT INTO admins (email, password_hash, created_at) VALUES (?, ?, ?)")
     .bind(email, hash, new Date().toISOString())
@@ -169,7 +243,7 @@ async function calculatePlanPricing(env, { planId, billing = "yearly", tierIndex
   const tiers = Array.isArray(plan.sliderTiers) ? plan.sliderTiers : [];
   const safeTierIndex = Math.max(0, Math.min(Number(tierIndex) || 0, Math.max(0, tiers.length - 1)));
   const tier = tiers[safeTierIndex];
-  const multiplier = Number(tier?.multiplier || 1);
+  const multiplier = Math.max(0.1, Number(tier?.multiplier || 1));
 
   if (baseMonthly === 0) {
     return {
@@ -236,6 +310,7 @@ export default {
 
     const url = new URL(request.url);
     const path = url.pathname;
+    const ip = getClientIp(request);
 
     try {
       // Health check
@@ -263,39 +338,43 @@ export default {
         return json({ data: safe, updatedAt: stored.updatedAt }, 200, cors);
       }
 
-      // Media fetch (R2 first, fallback to D1)
+      // Sandboxed media fetch (blocks inline HTML/SVG execution)
       if (request.method === "GET" && path.startsWith("/api/media/")) {
         const id = path.slice("/api/media/".length);
-        if (!id) return new Response("Not found", { status: 404, headers: cors });
+        if (!id || !/^[a-zA-Z0-9-]+$/.test(id)) return new Response("Not found", { status: 404, headers: cors });
+
+        const mediaHeaders = (ct) => ({
+          "Content-Type": ct,
+          "Cache-Control": "public, max-age=31536000, immutable",
+          "Content-Security-Policy": "default-src 'none'; sandbox",
+          ...cors,
+        });
 
         if (env.MEDIA) {
           const obj = await env.MEDIA.get(id);
           if (obj) {
-            return new Response(obj.body, {
-              headers: {
-                "Content-Type": obj.httpMetadata?.contentType || "application/octet-stream",
-                "Cache-Control": "public, max-age=31536000, immutable",
-                ...cors,
-              },
-            });
+            const safeCt = Object.values(SAFE_UPLOAD_TYPES).includes(obj.httpMetadata?.contentType)
+              ? obj.httpMetadata.contentType
+              : "application/octet-stream";
+            return new Response(obj.body, { headers: mediaHeaders(safeCt) });
           }
         }
         const row = await env.DB.prepare("SELECT mime_type, data FROM media_files WHERE id = ?").bind(id).first();
         if (!row) return new Response("Not found", { status: 404, headers: cors });
+        const safeCt = Object.values(SAFE_UPLOAD_TYPES).includes(row.mime_type)
+          ? row.mime_type
+          : "application/octet-stream";
         const bytes = row.data instanceof ArrayBuffer ? row.data : new Uint8Array(row.data);
-        return new Response(bytes, {
-          headers: {
-            "Content-Type": row.mime_type || "application/octet-stream",
-            "Cache-Control": "public, max-age=31536000, immutable",
-            ...cors,
-          },
-        });
+        return new Response(bytes, { headers: mediaHeaders(safeCt) });
       }
 
-      // Newsletter signup
+      // Newsletter signup (rate limited)
       if (request.method === "POST" && path === "/api/newsletter") {
+        if (!checkRateLimit(`nl:${ip}`, 15, 15 * 60 * 1000)) {
+          return json({ error: "Too many requests. Please try again later." }, 429, cors);
+        }
         const body = await request.json();
-        const email = String(body?.email || "").trim().toLowerCase();
+        const email = String(body?.email || "").trim().toLowerCase().slice(0, 180);
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return json({ error: "Please enter a valid email address." }, 400, cors);
         }
@@ -305,13 +384,16 @@ export default {
         return json({ ok: true, message: "Subscribed successfully!" }, 200, cors);
       }
 
-      // Contact form
+      // Contact form (rate limited + length bounds)
       if (request.method === "POST" && path === "/api/contact") {
+        if (!checkRateLimit(`msg:${ip}`, 10, 15 * 60 * 1000)) {
+          return json({ error: "Too many messages sent. Please wait a few minutes." }, 429, cors);
+        }
         const body = await request.json();
-        const name = String(body?.name || "").trim();
-        const email = String(body?.email || "").trim().toLowerCase();
-        const subject = String(body?.subject || "").trim();
-        const message = String(body?.message || "").trim();
+        const name = String(body?.name || "").trim().slice(0, 120);
+        const email = String(body?.email || "").trim().toLowerCase().slice(0, 180);
+        const subject = String(body?.subject || "").trim().slice(0, 200);
+        const message = String(body?.message || "").trim().slice(0, 4000);
         if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !message) {
           return json({ error: "Name, valid email, and message are required." }, 400, cors);
         }
@@ -338,18 +420,25 @@ export default {
         );
       }
 
-      // Create Razorpay order (UPI / GPay / PhonePe / Paytm / QR / Cards / Netbanking)
+      // Create Razorpay order (rate limited + server-side price calculation)
       if (request.method === "POST" && path === "/api/payments/create-order") {
+        if (!checkRateLimit(`pay:${ip}`, 15, 15 * 60 * 1000)) {
+          return json({ error: "Too many checkout attempts. Please try again later." }, 429, cors);
+        }
         const body = await request.json();
-        const cleanName = String(body?.name || "").trim();
-        const cleanEmail = String(body?.email || "").trim().toLowerCase();
-        const cleanPhone = String(body?.phone || "").trim();
+        const cleanName = String(body?.name || "").trim().slice(0, 120);
+        const cleanEmail = String(body?.email || "").trim().toLowerCase().slice(0, 180);
+        const cleanPhone = String(body?.phone || "").trim().slice(0, 20);
         if (!cleanName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
           return json({ error: "Please enter your full name and a valid email address." }, 400, cors);
         }
+        if (cleanPhone && !/^[0-9+\-()\s]{7,20}$/.test(cleanPhone)) {
+          return json({ error: "Please enter a valid mobile number." }, 400, cors);
+        }
+
         const pricing = await calculatePlanPricing(env, {
-          planId: body?.planId,
-          billing: body?.billing || "yearly",
+          planId: String(body?.planId || ""),
+          billing: body?.billing === "monthly" ? "monthly" : "yearly",
           tierIndex: body?.tierIndex || 0,
         });
         if (!pricing) return json({ error: "Selected subscription plan was not found." }, 404, cors);
@@ -382,12 +471,7 @@ export default {
             30 * 86400
           );
           return json(
-            {
-              free: true,
-              orderId,
-              memberToken,
-              subscriber: { email: sub.email, name: sub.name, planId: sub.plan_id, planName: sub.plan_name },
-            },
+            { free: true, orderId, memberToken, subscriber: { email: sub.email, name: sub.name, planId: sub.plan_id, planName: sub.plan_name } },
             200,
             cors
           );
@@ -395,7 +479,7 @@ export default {
 
         if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
           return json(
-            { error: "Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET as Wrangler secrets to enable live UPI/card checkout." },
+            { error: "Live UPI/card payments are not configured yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET." },
             503,
             cors
           );
@@ -421,20 +505,7 @@ export default {
           `INSERT INTO orders (id, razorpay_order_id, customer_name, customer_email, customer_phone, plan_id, plan_name, billing, tier_index, tier_label, amount_paise, currency, status, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INR', 'created', ?)`
         )
-          .bind(
-            orderId,
-            rzpOrder.id,
-            cleanName,
-            cleanEmail,
-            cleanPhone,
-            pricing.plan.id,
-            pricing.plan.name,
-            pricing.billing,
-            pricing.tierIndex,
-            pricing.tierLabel,
-            pricing.amountPaise,
-            now
-          )
+          .bind(orderId, rzpOrder.id, cleanName, cleanEmail, cleanPhone, pricing.plan.id, pricing.plan.name, pricing.billing, pricing.tierIndex, pricing.tierLabel, pricing.amountPaise, now)
           .run();
 
         return json(
@@ -455,7 +526,7 @@ export default {
         );
       }
 
-      // Verify Razorpay payment (HMAC-SHA256)
+      // Verify Razorpay payment (HMAC-SHA256 + idempotent + method fetch)
       if (request.method === "POST" && path === "/api/payments/verify") {
         const body = await request.json();
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body || {};
@@ -471,11 +542,29 @@ export default {
         const order = await env.DB.prepare("SELECT * FROM orders WHERE razorpay_order_id = ?").bind(razorpay_order_id).first();
         if (!order) return json({ error: "Order not found." }, 404, cors);
 
-        await env.DB.prepare(
-          "UPDATE orders SET status = 'paid', razorpay_payment_id = ?, razorpay_signature = ?, payment_method = 'upi', paid_at = ? WHERE id = ?"
-        )
-          .bind(razorpay_payment_id, razorpay_signature, new Date().toISOString(), order.id)
-          .run();
+        let method = order.payment_method || "upi";
+        if (order.status !== "paid") {
+          if (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
+            try {
+              const rzpAuth = btoa(`${env.RAZORPAY_KEY_ID.trim()}:${env.RAZORPAY_KEY_SECRET.trim()}`);
+              const pRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpay_payment_id)}`, {
+                headers: { Authorization: `Basic ${rzpAuth}` },
+              });
+              if (pRes.ok) {
+                const pData = await pRes.json();
+                if (pData?.method) method = String(pData.method);
+              }
+            } catch {
+              // Non-fatal
+            }
+          }
+
+          await env.DB.prepare(
+            "UPDATE orders SET status = 'paid', razorpay_payment_id = ?, razorpay_signature = ?, payment_method = ?, paid_at = ? WHERE id = ?"
+          )
+            .bind(razorpay_payment_id, razorpay_signature, method, new Date().toISOString(), order.id)
+            .run();
+        }
 
         const sub = await activateSubscriber(env, {
           email: order.customer_email,
@@ -496,7 +585,7 @@ export default {
             ok: true,
             orderId: order.id,
             paymentId: razorpay_payment_id,
-            method: "upi",
+            method,
             memberToken,
             subscriber: { email: sub.email, name: sub.name, planId: sub.plan_id, planName: sub.plan_name, expiresAt: sub.expires_at },
           },
@@ -534,6 +623,10 @@ export default {
               orderId: order.id,
             });
           }
+        } else if (event.event === "payment.failed" && entity?.order_id) {
+          await env.DB.prepare("UPDATE orders SET status = 'failed' WHERE razorpay_order_id = ? AND status != 'paid'")
+            .bind(entity.order_id)
+            .run();
         }
         return json({ received: true }, 200, cors);
       }
@@ -557,19 +650,22 @@ export default {
         );
       }
 
-      // Admin Login
+      // Admin Login (rate limited against brute force)
       if (request.method === "POST" && path === "/api/auth/login") {
+        if (!checkRateLimit(`login:${ip}`, 10, 15 * 60 * 1000)) {
+          return json({ error: "Too many sign-in attempts. Please wait 15 minutes." }, 429, cors);
+        }
         if (!env.JWT_SECRET) return json({ error: "JWT_SECRET secret is not set on this Worker." }, 503, cors);
         await ensureAdminSeeded(env);
         const body = await request.json();
-        const email = String(body?.email || "").trim().toLowerCase();
+        const email = String(body?.email || "").trim().toLowerCase().slice(0, 180);
         const password = String(body?.password || "");
-        const admin = await env.DB.prepare("SELECT * FROM admins WHERE email = ?").bind(email).first();
-        if (!admin || !(await verifyPassword(password, admin.password_hash))) {
+        const adminRow = await env.DB.prepare("SELECT * FROM admins WHERE email = ?").bind(email).first();
+        if (!adminRow || !(await verifyPassword(password, adminRow.password_hash))) {
           return json({ error: "Invalid email or password." }, 401, cors);
         }
-        const token = await signJwt({ role: "admin", sub: String(admin.id), email: admin.email }, env.JWT_SECRET);
-        return json({ token, admin: { id: admin.id, email: admin.email } }, 200, cors);
+        const token = await signJwt({ role: "admin", sub: String(adminRow.id), email: adminRow.email }, env.JWT_SECRET);
+        return json({ token, admin: { id: adminRow.id, email: adminRow.email } }, 200, cors);
       }
 
       // Protected Admin Routes
@@ -605,7 +701,10 @@ export default {
         if (!row || !(await verifyPassword(String(body?.currentPassword || ""), row.password_hash))) {
           return json({ error: "Current password is incorrect." }, 401, cors);
         }
-        const nextEmail = String(body?.newEmail || "").trim().toLowerCase() || row.email;
+        const nextEmail = String(body?.newEmail || "").trim().toLowerCase().slice(0, 180) || row.email;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+          return json({ error: "Please enter a valid email address." }, 400, cors);
+        }
         const nextHash = await hashPassword(newPassword);
         await env.DB.prepare("UPDATE admins SET email = ?, password_hash = ? WHERE id = ?")
           .bind(nextEmail, nextHash, row.id)
@@ -620,20 +719,25 @@ export default {
         if (!file || typeof file.arrayBuffer !== "function") {
           return json({ error: "No file uploaded." }, 400, cors);
         }
-        const name = file.name || "upload.png";
+        const name = String(file.name || "upload.png").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
         const dot = name.lastIndexOf(".");
         const ext = dot >= 0 ? name.slice(dot).toLowerCase() : "";
-        if (!ALLOWED_EXT.has(ext)) return json({ error: "Unsupported file type." }, 400, cors);
-        const bytes = await file.arrayBuffer();
-        if (bytes.byteLength > MAX_UPLOAD_BYTES) return json({ error: "File exceeds 5 MB limit." }, 400, cors);
+        const safeMime = SAFE_UPLOAD_TYPES[ext];
+        if (!safeMime) return json({ error: "Unsupported file type (allowed: JPG, PNG, WebP, GIF, TTF, OTF, WOFF, WOFF2)." }, 400, cors);
+
+        const buf = await file.arrayBuffer();
+        if (buf.byteLength > MAX_UPLOAD_BYTES) return json({ error: "File exceeds 5 MB limit." }, 400, cors);
+        const bytes = new Uint8Array(buf);
+        if (!matchesMagicBytes(bytes, ext)) {
+          return json({ error: "File contents do not match the file extension." }, 400, cors);
+        }
 
         const id = crypto.randomUUID();
-        const mime = file.type || "application/octet-stream";
         if (env.MEDIA) {
-          await env.MEDIA.put(id, bytes, { httpMetadata: { contentType: mime } });
+          await env.MEDIA.put(id, bytes, { httpMetadata: { contentType: safeMime } });
         } else {
           await env.DB.prepare("INSERT INTO media_files (id, filename, mime_type, data, created_at) VALUES (?, ?, ?, ?, ?)")
-            .bind(id, name, mime, bytes, new Date().toISOString())
+            .bind(id, name, safeMime, buf, new Date().toISOString())
             .run();
         }
         return json({ ok: true, id, url: `/api/media/${id}`, filename: name }, 200, cors);
@@ -671,6 +775,7 @@ export default {
 
       if (path.startsWith("/api/admin/messages/")) {
         const id = Number(path.slice("/api/admin/messages/".length));
+        if (!Number.isInteger(id) || id <= 0) return json({ error: "Invalid message ID." }, 400, cors);
         if (request.method === "PATCH") {
           const body = await request.json();
           await env.DB.prepare("UPDATE messages SET status = ? WHERE id = ?")
@@ -686,7 +791,8 @@ export default {
 
       return json({ error: "Not found." }, 404, cors);
     } catch (err) {
-      return json({ error: err?.message || "Internal server error." }, 500, cors);
+      console.error("[WORKER ERROR]", err);
+      return json({ error: "Internal server error." }, 500, cors);
     }
   },
 };

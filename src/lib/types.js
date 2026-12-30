@@ -86,6 +86,26 @@ export function moveItem(arr, fromIndex, toIndex) {
   return list;
 }
 
+export function safeHref(url, fallback = "#") {
+  if (!url || typeof url !== "string") return fallback;
+  const trimmed = url.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  if (trimmed.startsWith("#")) return trimmed;
+  if (/^(https?:\/\/|mailto:)/i.test(trimmed)) return trimmed;
+  return fallback;
+}
+
+export function safeImageSrc(src) {
+  if (!src || typeof src !== "string") return "";
+  const trimmed = src.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) return trimmed;
+  return "";
+}
+
 export const SECTION_TYPE_LABELS = {
   hero: "Hero Banner",
   "menu-showcase": "Staggered Editorial Menu",

@@ -49,7 +49,7 @@ export function requireAdmin(req, res, next) {
   const token = extractBearer(req);
   if (!token) return res.status(401).json({ error: "Admin sign-in required." });
   try {
-    const payload = jwt.verify(token, getJwtSecret());
+    const payload = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
     if (payload.role !== "admin") return res.status(403).json({ error: "Forbidden." });
     req.admin = payload;
     next();
@@ -62,7 +62,7 @@ export function getMemberPayload(req) {
   const token = extractBearer(req);
   if (!token) return null;
   try {
-    const payload = jwt.verify(token, getJwtSecret());
+    const payload = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
     if (payload.role !== "member") return null;
     if (payload.expiresAt && new Date(payload.expiresAt).getTime() < Date.now()) {
       return null;

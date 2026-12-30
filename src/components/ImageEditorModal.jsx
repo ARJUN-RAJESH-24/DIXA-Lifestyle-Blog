@@ -582,7 +582,7 @@ export default function ImageEditorModal({
                           draft.src === m.src ? "border-amber-400" : "border-transparent hover:border-zinc-400"
                         }`}
                       >
-                        <img src={m.src} alt={m.alt || ""} className="w-full h-full object-cover" />
+                        <img src={resolveApiUrl(m.src)} alt={m.alt || ""} className="w-full h-full object-cover" />
                       </button>
                     ))}
                   </div>

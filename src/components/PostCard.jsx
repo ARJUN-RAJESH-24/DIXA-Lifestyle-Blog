@@ -67,7 +67,7 @@ export default function PostCard({
             <a
               href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.origin + "/post/" + post.slug)}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               aria-label="Share on Facebook"
               className="hover:text-[var(--color-ink)] transition-colors"
             >
@@ -76,7 +76,7 @@ export default function PostCard({
             <a
               href={`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(window.location.origin + "/post/" + post.slug)}&description=${encodeURIComponent(post.title)}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               aria-label="Pin story"
               className="hover:text-[var(--color-ink)] transition-colors"
             >
