@@ -85,11 +85,11 @@ export default function AboutPage() {
           <div className="editorial-wrapper">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               {about.highlights.map((h) => (
-                <div key={h.id} className="p-5 bg-white/80 border border-[var(--color-border)]">
-                  <div className="font-heading text-[32px] leading-none text-[var(--color-plum)]">
+                <div key={h.id} className="p-4 sm:p-5 bg-white/80 border border-[var(--color-border)] min-w-0">
+                  <div className="font-heading text-[24px] sm:text-[32px] leading-tight text-[var(--color-plum)] break-words">
                     {h.value}
                   </div>
-                  <div className="ui-label text-[9px] text-[var(--color-muted)] mt-2.5">
+                  <div className="ui-label text-[8.5px] sm:text-[9px] text-[var(--color-muted)] mt-2.5 break-words">
                     {h.label}
                   </div>
                 </div>

@@ -84,7 +84,7 @@ export default function SpotlightCarousel({
               const targetLink = locked ? "/subscription" : item.link || "/";
               const isExternal = /^https?:\/\//i.test(targetLink);
               const cardContent = (
-                <div className="group cursor-pointer text-center">
+                <div className="group cursor-pointer text-center min-w-0">
                   <div className="relative overflow-hidden border border-[var(--color-border)]">
                     <EditorialImage
                       image={item.image}
@@ -148,8 +148,8 @@ export default function SpotlightCarousel({
 
         {/* Subscription Exclusivity Callout directly below Spotlight */}
         {showExclusiveBar && (
-          <div className="mt-10 rounded-xl glitter-band text-white px-6 py-7 sm:px-10 sm:py-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-            <div className="text-center md:text-left max-w-[600px]">
+          <div className="mt-10 rounded-xl glitter-band text-white px-5 py-7 sm:px-10 sm:py-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm overflow-hidden">
+            <div className="text-center md:text-left max-w-[600px] min-w-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm ui-label text-[8.5px] mb-2.5">
                 <Lock size={10} />
                 <span>{exclusiveEyebrow}</span>

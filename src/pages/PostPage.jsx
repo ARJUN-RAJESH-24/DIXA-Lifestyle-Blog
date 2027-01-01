@@ -56,7 +56,7 @@ export default function PostPage() {
             </>
           )}
         </div>
-        <h1 className="font-heading italic text-[38px] sm:text-[48px] md:text-[54px] leading-[1.12] text-[var(--color-ink)]">
+        <h1 className="font-heading italic text-[32px] sm:text-[46px] md:text-[54px] leading-[1.12] text-[var(--color-ink)] break-words">
           {post.title}
         </h1>
         {post.excerpt && (

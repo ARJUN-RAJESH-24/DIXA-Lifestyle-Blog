@@ -47,11 +47,11 @@ export default function ContactPage() {
             <EditorialImage image={c.image} defaultAspect="4 / 3" />
             <div className="space-y-4 pt-2">
               {c.email && (
-                <div className="flex items-start gap-3">
-                  <Mail size={16} className="mt-1 text-[var(--color-muted)]" />
-                  <div>
+                <div className="flex items-start gap-3 min-w-0">
+                  <Mail size={16} className="mt-1 text-[var(--color-muted)] shrink-0" />
+                  <div className="min-w-0">
                     <div className="ui-label text-[8.5px] text-[var(--color-muted)]">Email</div>
-                    <div className="text-[16px]">{c.email}</div>
+                    <div className="text-[15px] sm:text-[16px] break-all">{c.email}</div>
                   </div>
                 </div>
               )}

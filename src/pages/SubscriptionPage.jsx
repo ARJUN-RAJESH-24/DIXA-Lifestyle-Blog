@@ -288,7 +288,7 @@ export default function SubscriptionPage() {
             return (
               <div
                 key={plan.id}
-                className={`relative rounded-xl border p-6 sm:p-7 flex flex-col transition-transform duration-300 hover:-translate-y-1 ${cardBg}`}
+                className={`relative min-w-0 rounded-xl border p-5 sm:p-7 flex flex-col transition-transform duration-300 hover:-translate-y-1 ${cardBg}`}
               >
                 {plan.badge && (
                   <div className="absolute -top-3.5 right-5 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[9px] ui-label font-semibold bg-[var(--color-plum)] text-white shadow-sm">
@@ -298,7 +298,7 @@ export default function SubscriptionPage() {
                 )}
 
                 <div>
-                  <h2 className="font-heading text-[28px] leading-tight text-[var(--color-ink)]">
+                  <h2 className="font-heading text-[25px] sm:text-[28px] leading-tight text-[var(--color-ink)] break-words">
                     {plan.name}
                   </h2>
                   <p className="text-[15px] text-[var(--color-muted)] mt-0.5">{plan.tagline}</p>

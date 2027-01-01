@@ -36,8 +36,8 @@ export default function EditorialImage({
 
   return (
     <figure
-      className={`${fillParent ? "w-full h-full" : alignClass} ${className}`}
-      style={{ width: widthStyle, ...style }}
+      className={`${fillParent ? "w-full h-full" : alignClass} max-w-full min-w-0 ${className}`}
+      style={{ width: widthStyle, maxWidth: "100%", ...style }}
       onClick={onClick}
     >
       <div

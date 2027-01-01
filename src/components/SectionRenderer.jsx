@@ -32,16 +32,19 @@ export default function SectionRenderer({ section }) {
         <section className="py-5 md:py-7">
           <div className="editorial-wrapper">
             <div
-              className="relative overflow-hidden border border-[var(--color-border)] shadow-sm"
-              style={{ height: `clamp(320px, 44vw, ${Math.max(heightPx, 520)}px)` }}
+              className="relative overflow-hidden border border-[var(--color-border)] shadow-sm flex items-center"
+              style={{ minHeight: `clamp(300px, 44vw, ${Math.max(heightPx, 500)}px)` }}
             >
-              <EditorialImage image={d.image} fillParent />
+              <div className="absolute inset-0">
+                <EditorialImage image={d.image} fillParent />
+              </div>
               {d.showTextOverlay !== false && (
                 <div
-                  className={`absolute inset-0 flex flex-col justify-center px-5 sm:px-10 md:px-16 ${
+                  className={`relative z-10 w-full flex flex-col justify-center px-5 sm:px-10 md:px-16 py-10 sm:py-14 md:py-16 ${
                     isLeft ? "items-start text-left" : "items-center text-center"
                   }`}
                   style={{
+                    minHeight: `clamp(300px, 44vw, ${Math.max(heightPx, 500)}px)`,
                     background: isLeft
                       ? `linear-gradient(90deg, rgba(253,232,242,0.88) 0%, rgba(253,232,242,${Math.max(overlay, 0.55)}) 52%, rgba(253,232,242,0.08) 100%)`
                       : `rgba(21,7,12,${overlay})`,
@@ -248,12 +251,14 @@ export default function SectionRenderer({ section }) {
               {cards.map((card) => {
                 const isHash = card.link?.startsWith("#");
                 const inner = (
-                  <div className="relative overflow-hidden group cursor-pointer" style={{ aspectRatio: "16 / 9" }}>
-                    <EditorialImage image={card.image} fillParent imgClassName="group-hover:scale-[1.06]" />
-                    <div className="absolute inset-0 bg-black/35 group-hover:bg-black/45 transition-colors flex flex-col items-center justify-center text-white text-center p-4">
-                      <span className="font-heading italic text-[30px] leading-none">{card.title}</span>
+                  <div className="relative overflow-hidden group cursor-pointer flex items-center justify-center min-h-[175px] sm:aspect-[16/9]">
+                    <div className="absolute inset-0">
+                      <EditorialImage image={card.image} fillParent imgClassName="group-hover:scale-[1.06]" />
+                    </div>
+                    <div className="relative z-10 w-full h-full min-h-[175px] bg-black/35 group-hover:bg-black/45 transition-colors flex flex-col items-center justify-center text-white text-center p-4">
+                      <span className="font-heading text-[26px] sm:text-[30px] leading-tight break-words max-w-full">{card.title}</span>
                       {card.subtitle && (
-                        <span className="ui-label text-[8.5px] tracking-[2px] mt-2 text-white/90">
+                        <span className="ui-label text-[8.5px] tracking-[2px] mt-2 text-white/90 break-words max-w-full line-clamp-2">
                           {card.subtitle}
                         </span>
                       )}
@@ -325,11 +330,19 @@ export default function SectionRenderer({ section }) {
       return (
         <section className="py-8">
           <div className={d.fullBleed ? "w-full" : "editorial-wrapper"}>
-            <div className="relative overflow-hidden" style={{ height: `clamp(220px, 34vw, ${d.height || 360}px)` }}>
-              <EditorialImage image={d.image} fillParent />
+            <div
+              className="relative overflow-hidden flex items-center justify-center"
+              style={{ minHeight: `clamp(220px, 34vw, ${d.height || 360}px)` }}
+            >
+              <div className="absolute inset-0">
+                <EditorialImage image={d.image} fillParent />
+              </div>
               <div
-                className="absolute inset-0 flex flex-col items-center justify-center text-center px-6"
-                style={{ backgroundColor: `rgba(0,0,0,${overlay})` }}
+                className="relative z-10 w-full flex flex-col items-center justify-center text-center px-5 sm:px-8 py-10 sm:py-14"
+                style={{
+                  minHeight: `clamp(220px, 34vw, ${d.height || 360}px)`,
+                  backgroundColor: `rgba(0,0,0,${overlay})`,
+                }}
               >
                 {d.heading && (
                   <h2 className="font-heading italic text-white text-[34px] md:text-[46px] max-w-[760px]">

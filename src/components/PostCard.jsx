@@ -14,7 +14,7 @@ export default function PostCard({
   const catLabel = categoryName || post.category;
 
   return (
-    <article className="flex flex-col h-full group">
+    <article className="flex flex-col h-full min-w-0 group">
       <Link to={`/post/${post.slug}`} className="block overflow-hidden">
         <EditorialImage
           image={post.coverImage}
@@ -41,7 +41,7 @@ export default function PostCard({
           </div>
         )}
 
-        <h2 className="font-heading italic text-[23px] leading-[1.3] text-[var(--color-ink)] mb-2.5">
+        <h2 className="font-heading italic text-[22px] sm:text-[23px] leading-[1.3] text-[var(--color-ink)] mb-2.5 break-words">
           <Link
             to={`/post/${post.slug}`}
             className="hover:opacity-70 transition-opacity"

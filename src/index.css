@@ -53,6 +53,23 @@
     font-family: var(--font-heading), Georgia, serif;
     font-style: var(--heading-style);
     font-weight: 400;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+  }
+
+  p, a, li, blockquote, figcaption, span, cite {
+    overflow-wrap: break-word;
+  }
+
+  img, video, iframe {
+    max-width: 100%;
+  }
+
+  /* Prevent grid/flex children from overflowing on long client text or URLs */
+  main section,
+  article,
+  .editorial-wrapper > * {
+    min-width: 0;
   }
 }
 

@@ -90,7 +90,7 @@ export default function Footer() {
               )}
             </div>
             {site.brand?.email && (
-              <p className="mt-4 ui-label text-[9px] text-[var(--color-muted)] normal-case tracking-[0.5px]">
+              <p className="mt-4 ui-label text-[9px] text-[var(--color-muted)] normal-case tracking-[0.4px] break-all">
                 {site.brand.email}
               </p>
             )}
