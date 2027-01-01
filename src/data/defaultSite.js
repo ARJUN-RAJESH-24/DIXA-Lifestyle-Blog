@@ -352,7 +352,7 @@ export const DEFAULT_SITE_DATA = {
     subheading: "Choose the DIXA experience that fits you best — from our free Sunday letter to full VIP editorial access.",
     currency: "₹",
     yearlyDiscountPct: 17,
-    trustBadges: ["UPI, Cards & Netbanking", "Instant member access", "Cancel anytime"],
+    trustBadges: ["UPI QR payment only", "Exact plan amount locked", "Cancel anytime"],
     bannerTitle: "Curated beauty, style & lifestyle posts every Sunday",
     bannerSubtitle: "Upgrade, downgrade, or cancel anytime with one click.",
     plans: [
@@ -367,7 +367,7 @@ export const DEFAULT_SITE_DATA = {
         audienceLabel: "For newsletter readers",
         sliderTiers: [],
         ctaLabel: "Subscribe — ₹25/mo",
-        ctaSubnote: "UPI, Cards & Netbanking · Cancel anytime",
+        ctaSubnote: "Pay exact amount via UPI QR · Cancel anytime",
         featuresHeading: "Included",
         features: [
           "Newsletters subscription",
@@ -384,7 +384,7 @@ export const DEFAULT_SITE_DATA = {
         audienceLabel: "Includes full Spotlight exclusivity",
         sliderTiers: [],
         ctaLabel: "Join The Dixa club",
-        ctaSubnote: "UPI, Cards & Netbanking · Cancel anytime",
+        ctaSubnote: "Pay exact amount via UPI QR · Cancel anytime",
         featuresHeading: "Included",
         features: [
           "Community membership",
@@ -404,7 +404,7 @@ export const DEFAULT_SITE_DATA = {
         audienceLabel: "Premium community & mail club access",
         sliderTiers: [],
         ctaLabel: "Join Diamond Dixa club",
-        ctaSubnote: "UPI, Cards & Netbanking · Cancel anytime",
+        ctaSubnote: "Pay exact amount via UPI QR · Cancel anytime",
         featuresHeading: "Included",
         features: [
           "Premium community membership",
