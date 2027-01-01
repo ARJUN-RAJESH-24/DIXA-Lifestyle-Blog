@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getAspectStyle, getImageFilter, normalizeImage, safeImageSrc } from "../lib/types";
 import { resolveApiUrl } from "../lib/api";
 
@@ -14,6 +14,9 @@ export default function EditorialImage({
 }) {
   const [failed, setFailed] = useState(false);
   const img = normalizeImage(image);
+  useEffect(() => {
+    setFailed(false);
+  }, [img.src]);
   const aspect = fillParent ? undefined : getAspectStyle(img.aspect, defaultAspect);
 
   const alignClass =

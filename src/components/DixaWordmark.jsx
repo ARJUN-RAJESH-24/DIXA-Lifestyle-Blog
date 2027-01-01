@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useId } from "react";
 
 /**
  * Arched 3D retro-glam white wordmark with bubblegum pink shadow inspired by DIXA Page 1 moodboard.
  */
 export default function DixaWordmark({ text = "DIXA", pink = "#ef92ba", deepPink = "#db5c9d", className = "" }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const archId = `dixa-arch-${uid}`;
+  const glowId = `dixa-glow-${uid}`;
   const clean = (text || "DIXA").toUpperCase();
   const isShort = clean.length <= 6;
   const vbWidth = isShort ? 520 : Math.max(600, clean.length * 76);
@@ -17,16 +20,16 @@ export default function DixaWordmark({ text = "DIXA", pink = "#ef92ba", deepPink
     >
       <defs>
         <path
-          id="dixa-arch"
+          id={archId}
           d={`M 30 112 Q ${vbWidth / 2} 66 ${vbWidth - 30} 112`}
           fill="none"
         />
-        <filter id="dixa-glow" x="-10%" y="-20%" width="120%" height="150%">
+        <filter id={glowId} x="-10%" y="-20%" width="120%" height="150%">
           <feDropShadow dx="0" dy="6" stdDeviation="4" floodColor={deepPink} floodOpacity="0.22" />
         </filter>
       </defs>
 
-      <g filter="url(#dixa-glow)">
+      <g filter={`url(#${glowId})`}>
         {/* Thick 3D pink extrusion layers */}
         {[12, 10, 8, 6, 4].map((offset) => (
           <g key={offset} transform={`translate(0, ${offset})`}>
@@ -42,7 +45,7 @@ export default function DixaWordmark({ text = "DIXA", pink = "#ef92ba", deepPink
               strokeLinejoin="round"
               textAnchor="middle"
             >
-              <textPath href="#dixa-arch" startOffset="50%" method="align" spacing="auto">
+              <textPath href={`#${archId}`} startOffset="50%" method="align" spacing="auto">
                 {clean}
               </textPath>
             </text>
@@ -62,7 +65,7 @@ export default function DixaWordmark({ text = "DIXA", pink = "#ef92ba", deepPink
           strokeLinejoin="round"
           textAnchor="middle"
         >
-          <textPath href="#dixa-arch" startOffset="50%">
+          <textPath href={`#${archId}`} startOffset="50%">
             {clean}
           </textPath>
         </text>
@@ -77,7 +80,7 @@ export default function DixaWordmark({ text = "DIXA", pink = "#ef92ba", deepPink
           fill="#ffffff"
           textAnchor="middle"
         >
-          <textPath href="#dixa-arch" startOffset="50%">
+          <textPath href={`#${archId}`} startOffset="50%">
             {clean}
           </textPath>
         </text>

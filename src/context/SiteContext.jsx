@@ -236,39 +236,60 @@ export function SiteProvider({ children }) {
     setMember({ active: false, info: null });
   }, []);
 
+  const siteRef = useRef(site);
+  siteRef.current = site;
+  const pastRef = useRef(past);
+  pastRef.current = past;
+  const futureRef = useRef(future);
+  futureRef.current = future;
+
   const updateSite = useCallback((updater, recordHistory = true) => {
-    setSite((prev) => {
-      const next = typeof updater === "function" ? updater(prev) : updater;
-      if (recordHistory) {
-        setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), prev]);
-        setFuture([]);
-      }
-      return next;
-    });
+    const prev = siteRef.current;
+    const next = typeof updater === "function" ? updater(prev) : updater;
+    if (recordHistory) {
+      const nextPast = [...pastRef.current.slice(-(MAX_HISTORY - 1)), prev];
+      pastRef.current = nextPast;
+      futureRef.current = [];
+      setPast(nextPast);
+      setFuture([]);
+    }
+    siteRef.current = next;
+    setSite(next);
   }, []);
 
   const undo = useCallback(() => {
-    setPast((p) => {
-      if (!p.length) return p;
-      const previous = p[p.length - 1];
-      setFuture((f) => [site, ...f.slice(0, MAX_HISTORY - 1)]);
-      setSite(previous);
-      return p.slice(0, -1);
-    });
-  }, [site]);
+    const p = pastRef.current;
+    if (!p.length) return;
+    const previous = p[p.length - 1];
+    const nextPast = p.slice(0, -1);
+    const nextFuture = [siteRef.current, ...futureRef.current.slice(0, MAX_HISTORY - 1)];
+    pastRef.current = nextPast;
+    futureRef.current = nextFuture;
+    siteRef.current = previous;
+    setPast(nextPast);
+    setFuture(nextFuture);
+    setSite(previous);
+  }, []);
 
   const redo = useCallback(() => {
-    setFuture((f) => {
-      if (!f.length) return f;
-      const next = f[0];
-      setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), site]);
-      setSite(next);
-      return f.slice(1);
-    });
-  }, [site]);
+    const f = futureRef.current;
+    if (!f.length) return;
+    const next = f[0];
+    const nextFuture = f.slice(1);
+    const nextPast = [...pastRef.current.slice(-(MAX_HISTORY - 1)), siteRef.current];
+    pastRef.current = nextPast;
+    futureRef.current = nextFuture;
+    siteRef.current = next;
+    setFuture(nextFuture);
+    setPast(nextPast);
+    setSite(next);
+  }, []);
 
   const resetAll = useCallback(async () => {
     await clearSiteData();
+    pastRef.current = [];
+    futureRef.current = [];
+    siteRef.current = DEFAULT_SITE_DATA;
     setPast([]);
     setFuture([]);
     setSite(DEFAULT_SITE_DATA);

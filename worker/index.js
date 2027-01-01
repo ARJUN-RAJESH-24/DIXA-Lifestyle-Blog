@@ -197,6 +197,15 @@ function json(data, status = 200, cors = {}) {
   });
 }
 
+async function readJson(request) {
+  try {
+    const data = await request.json();
+    return data && typeof data === "object" ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 function getBearer(request) {
   const h = request.headers.get("Authorization") || "";
   return h.startsWith("Bearer ") ? h.slice(7).trim() : "";
@@ -373,8 +382,9 @@ export default {
         if (!checkRateLimit(`nl:${ip}`, 15, 15 * 60 * 1000)) {
           return json({ error: "Too many requests. Please try again later." }, 429, cors);
         }
-        const body = await request.json();
-        const email = String(body?.email || "").trim().toLowerCase().slice(0, 180);
+        const body = await readJson(request);
+        if (!body) return json({ error: "Invalid JSON body." }, 400, cors);
+        const email = String(body.email || "").trim().toLowerCase().slice(0, 180);
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return json({ error: "Please enter a valid email address." }, 400, cors);
         }
@@ -389,8 +399,9 @@ export default {
         if (!checkRateLimit(`msg:${ip}`, 10, 15 * 60 * 1000)) {
           return json({ error: "Too many messages sent. Please wait a few minutes." }, 429, cors);
         }
-        const body = await request.json();
-        const name = String(body?.name || "").trim().slice(0, 120);
+        const body = await readJson(request);
+        if (!body) return json({ error: "Invalid JSON body." }, 400, cors);
+        const name = String(body.name || "").trim().slice(0, 120);
         const email = String(body?.email || "").trim().toLowerCase().slice(0, 180);
         const subject = String(body?.subject || "").trim().slice(0, 200);
         const message = String(body?.message || "").trim().slice(0, 4000);
@@ -425,8 +436,9 @@ export default {
         if (!checkRateLimit(`pay:${ip}`, 15, 15 * 60 * 1000)) {
           return json({ error: "Too many checkout attempts. Please try again later." }, 429, cors);
         }
-        const body = await request.json();
-        const cleanName = String(body?.name || "").trim().slice(0, 120);
+        const body = await readJson(request);
+        if (!body) return json({ error: "Invalid JSON body." }, 400, cors);
+        const cleanName = String(body.name || "").trim().slice(0, 120);
         const cleanEmail = String(body?.email || "").trim().toLowerCase().slice(0, 180);
         const cleanPhone = String(body?.phone || "").trim().slice(0, 20);
         if (!cleanName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -528,8 +540,9 @@ export default {
 
       // Verify Razorpay payment (HMAC-SHA256 + idempotent + method fetch)
       if (request.method === "POST" && path === "/api/payments/verify") {
-        const body = await request.json();
-        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body || {};
+        const body = await readJson(request);
+        if (!body) return json({ error: "Invalid JSON body." }, 400, cors);
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
         if (!env.RAZORPAY_KEY_SECRET) return json({ error: "Payment secret not configured." }, 503, cors);
         if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
           return json({ error: "Incomplete payment verification data." }, 400, cors);
@@ -616,7 +629,12 @@ export default {
         if (!timingSafeEqualStr(expectedHex, sig)) {
           return json({ error: "Invalid webhook signature." }, 400, cors);
         }
-        const event = JSON.parse(dec.decode(rawBytes));
+        let event;
+        try {
+          event = JSON.parse(dec.decode(rawBytes));
+        } catch {
+          return json({ error: "Invalid webhook JSON." }, 400, cors);
+        }
         const entity = event?.payload?.payment?.entity;
         if (event.event === "payment.captured" && entity?.order_id) {
           const order = await env.DB.prepare("SELECT * FROM orders WHERE razorpay_order_id = ?").bind(entity.order_id).first();
@@ -678,8 +696,9 @@ export default {
         }
         if (!env.JWT_SECRET) return json({ error: "JWT_SECRET secret is not set on this Worker." }, 503, cors);
         await ensureAdminSeeded(env);
-        const body = await request.json();
-        const email = String(body?.email || "").trim().toLowerCase().slice(0, 180);
+        const body = await readJson(request);
+        if (!body) return json({ error: "Invalid JSON body." }, 400, cors);
+        const email = String(body.email || "").trim().toLowerCase().slice(0, 180);
         const password = String(body?.password || "");
         const adminRow = await env.DB.prepare("SELECT * FROM admins WHERE email = ?").bind(email).first();
         if (!adminRow || !(await verifyPassword(password, adminRow.password_hash))) {
@@ -700,7 +719,7 @@ export default {
       }
 
       if (request.method === "PUT" && path === "/api/site") {
-        const body = await request.json();
+        const body = await readJson(request);
         if (!body?.data || typeof body.data !== "object" || !body.data.brand) {
           return json({ error: "Invalid site payload." }, 400, cors);
         }
@@ -715,8 +734,9 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/admin/change-password") {
-        const body = await request.json();
-        const newPassword = String(body?.newPassword || "");
+        const body = await readJson(request);
+        if (!body) return json({ error: "Invalid JSON body." }, 400, cors);
+        const newPassword = String(body.newPassword || "");
         if (newPassword.length < 8) return json({ error: "New password must be at least 8 characters." }, 400, cors);
         const row = await env.DB.prepare("SELECT * FROM admins WHERE id = ?").bind(Number(admin.sub)).first();
         if (!row || !(await verifyPassword(String(body?.currentPassword || ""), row.password_hash))) {
@@ -798,7 +818,8 @@ export default {
         const id = Number(path.slice("/api/admin/messages/".length));
         if (!Number.isInteger(id) || id <= 0) return json({ error: "Invalid message ID." }, 400, cors);
         if (request.method === "PATCH") {
-          const body = await request.json();
+          const body = await readJson(request);
+          if (!body) return json({ error: "Invalid JSON body." }, 400, cors);
           await env.DB.prepare("UPDATE messages SET status = ? WHERE id = ?")
             .bind(body?.status === "read" ? "read" : "unread", id)
             .run();
