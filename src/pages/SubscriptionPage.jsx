@@ -134,6 +134,31 @@ export default function SubscriptionPage() {
         theme: {
           color: site.theme?.plum || "#64384f",
         },
+        // Show UPI & auto-generated exact-amount QR code first (locked to server order_id!)
+        config: {
+          display: {
+            blocks: {
+              upi_block: {
+                name: "Pay Exact Amount via UPI / QR",
+                instruments: [
+                  { method: "upi", flows: ["qr", "intent", "collect"] },
+                ],
+              },
+              other_block: {
+                name: "Cards, Netbanking & Wallets",
+                instruments: [
+                  { method: "card" },
+                  { method: "netbanking" },
+                  { method: "wallet" },
+                ],
+              },
+            },
+            sequence: ["block.upi_block", "block.other_block"],
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
+        },
         modal: {
           ondismiss: () => setBusy(false),
         },
@@ -505,7 +530,7 @@ export default function SubscriptionPage() {
 
                 {selectedPlan.totalCharge > 0 && (
                   <p className="text-center text-[10.5px] font-ui normal-case text-[var(--color-muted)]">
-                    Supports GPay, PhonePe, Paytm, BHIM UPI, QR, Cards &amp; Netbanking
+                    Exact amount (<strong>{currency}{fmt(selectedPlan.totalCharge)}</strong>) is locked automatically — scan the auto-generated UPI QR or pay via GPay, PhonePe, Paytm, Card or Netbanking without typing any amount.
                     {payConfig.mode === "test" && " · Test Mode"}
                   </p>
                 )}

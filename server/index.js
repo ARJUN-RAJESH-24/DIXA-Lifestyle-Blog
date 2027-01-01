@@ -209,6 +209,13 @@ app.post("/api/payments/webhook", express.raw({ type: "application/json" }), asy
     if (event.event === "payment.captured" && entity?.order_id) {
       const order = await queryOne("SELECT * FROM orders WHERE razorpay_order_id = ?", [entity.order_id]);
       if (order && order.status !== "paid") {
+        if (
+          Number(entity.amount) !== Number(order.amount_paise) ||
+          String(entity.currency || "INR").toUpperCase() !== "INR"
+        ) {
+          console.error("[WEBHOOK] Amount/currency mismatch:", order.id, entity.amount, order.amount_paise);
+          return res.status(400).json({ error: "Amount mismatch." });
+        }
         await execute(
           "UPDATE orders SET status = 'paid', razorpay_payment_id = ?, payment_method = ?, paid_at = ? WHERE id = ?",
           [entity.id, entity.method || "upi", new Date().toISOString(), order.id]
@@ -503,6 +510,15 @@ app.post("/api/payments/verify", async (req, res) => {
       const razorpay = getRazorpayClient();
       if (razorpay) {
         const payment = await razorpay.payments.fetch(razorpay_payment_id);
+        if (payment?.amount !== undefined && Number(payment.amount) !== Number(order.amount_paise)) {
+          return res.status(400).json({ error: "Payment amount mismatch. Order was not activated." });
+        }
+        if (payment?.currency && String(payment.currency).toUpperCase() !== "INR") {
+          return res.status(400).json({ error: "Payment currency mismatch. Expected INR." });
+        }
+        if (payment?.order_id && payment.order_id !== razorpay_order_id) {
+          return res.status(400).json({ error: "Payment does not belong to this order." });
+        }
         if (payment?.method) method = payment.method;
       }
     } catch {

@@ -552,6 +552,19 @@ export default {
               });
               if (pRes.ok) {
                 const pData = await pRes.json();
+                // Strict server-side exact-amount & currency lock check
+                if (
+                  pData?.amount !== undefined &&
+                  Number(pData.amount) !== Number(order.amount_paise)
+                ) {
+                  return json({ error: "Payment amount mismatch. Order was not activated." }, 400, cors);
+                }
+                if (pData?.currency && String(pData.currency).toUpperCase() !== "INR") {
+                  return json({ error: "Payment currency mismatch. Expected INR." }, 400, cors);
+                }
+                if (pData?.order_id && pData.order_id !== razorpay_order_id) {
+                  return json({ error: "Payment does not belong to this order." }, 400, cors);
+                }
                 if (pData?.method) method = String(pData.method);
               }
             } catch {
@@ -608,6 +621,14 @@ export default {
         if (event.event === "payment.captured" && entity?.order_id) {
           const order = await env.DB.prepare("SELECT * FROM orders WHERE razorpay_order_id = ?").bind(entity.order_id).first();
           if (order && order.status !== "paid") {
+            // Strict exact-amount & currency check before activating via webhook
+            if (
+              Number(entity.amount) !== Number(order.amount_paise) ||
+              String(entity.currency || "INR").toUpperCase() !== "INR"
+            ) {
+              console.error("[WEBHOOK] Amount/currency mismatch:", order.id, entity.amount, order.amount_paise);
+              return json({ error: "Amount mismatch." }, 400, cors);
+            }
             await env.DB.prepare(
               "UPDATE orders SET status = 'paid', razorpay_payment_id = ?, payment_method = ?, paid_at = ? WHERE id = ?"
             )
