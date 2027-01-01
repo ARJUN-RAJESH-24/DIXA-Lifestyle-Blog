@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Check,
   CheckCircle2,
@@ -20,16 +21,28 @@ import {
 
 export default function SubscriptionPage() {
   const { site, member, setMemberSession } = useSite();
+  const [searchParams] = useSearchParams();
   const sub = site.subscriptionPage || {};
   const plans = sub.plans || [];
   const [yearly, setYearly] = useState(false);
   const [sliderStep, setSliderStep] = useState({});
   const [selectedPlan, setSelectedPlan] = useState(null);
-  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [form, setForm] = useState(() => ({
+    name: "",
+    email: searchParams.get("email") || "",
+    phone: "",
+  }));
   const [payConfig, setPayConfig] = useState({ configured: false, mode: "unconfigured" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [successInfo, setSuccessInfo] = useState(null);
+
+  useEffect(() => {
+    const presetEmail = searchParams.get("email");
+    if (presetEmail) {
+      setForm((prev) => (prev.email ? prev : { ...prev, email: presetEmail }));
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     fetchPaymentConfig()

@@ -4,7 +4,6 @@ import { ArrowLeft } from "lucide-react";
 import { useSite } from "../context/SiteContext";
 import EditorialImage from "../components/EditorialImage";
 import PostCard from "../components/PostCard";
-import NewsletterBox from "../components/NewsletterBox";
 import { formatDisplayDate } from "../lib/types";
 
 export default function PostPage() {
@@ -177,7 +176,6 @@ export default function PostPage() {
           </div>
         </section>
       )}
-      <NewsletterBox />
     </article>
   );
 }

@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useSite } from "../context/SiteContext";
 import PostCard from "../components/PostCard";
-import NewsletterBox from "../components/NewsletterBox";
 
 export default function CategoryPage() {
   const { slug } = useParams();
@@ -58,7 +57,6 @@ export default function CategoryPage() {
           )}
         </div>
       </section>
-      <NewsletterBox />
     </div>
   );
 }

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useSite } from "../context/SiteContext";
 import PostCard from "../components/PostCard";
-import NewsletterBox from "../components/NewsletterBox";
 
 export default function PostsPage() {
   const { site } = useSite();
@@ -102,8 +101,6 @@ export default function PostsPage() {
           )}
         </div>
       </section>
-
-      <NewsletterBox />
     </div>
   );
 }

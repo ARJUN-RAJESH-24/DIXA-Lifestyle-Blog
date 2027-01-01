@@ -2,7 +2,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { useSite } from "../context/SiteContext";
 import EditorialImage from "../components/EditorialImage";
-import NewsletterBox from "../components/NewsletterBox";
 
 export default function AboutPage() {
   const { site } = useSite();
@@ -116,8 +115,6 @@ export default function AboutPage() {
           </div>
         </section>
       )}
-
-      <NewsletterBox />
     </div>
   );
 }
