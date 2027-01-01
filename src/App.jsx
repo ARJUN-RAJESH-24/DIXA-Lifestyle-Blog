@@ -23,6 +23,7 @@ function ScrollToTop() {
 
 function PublicLayout({ children }) {
   const { site } = useSite();
+  const { pathname } = useLocation();
   const tex = site.theme?.backgroundTexture || "blush-silk";
   const sideBorder = site.theme?.sideBorder || "pink-leopard";
   const hasBorders = sideBorder !== "none";
@@ -38,7 +39,9 @@ function PublicLayout({ children }) {
       )}
       <div className={`relative z-10 min-h-screen flex flex-col ${hasBorders ? "with-side-borders" : ""}`}>
         <Header />
-        <main className="flex-1">{children}</main>
+        <main key={pathname} className="flex-1 page-enter">
+          {children}
+        </main>
         <Footer />
       </div>
     </div>

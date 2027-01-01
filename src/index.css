@@ -288,3 +288,213 @@
 .studio-scroll::-webkit-scrollbar-thumb:hover {
   background: #b78ca1;
 }
+
+/* ============================================================
+   Editorial Luxury Motion System (GPU-accelerated, zero deps)
+   ============================================================ */
+@keyframes dixaPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dixaFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dixaHeroZoom {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes dixaDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dixaModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes dixaDrawerIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes dixaBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dixaShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.page-enter {
+  animation: dixaPageEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-ken-burns img {
+  animation: dixaHeroZoom 1.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fade-up {
+  animation: dixaFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fade-up-d1 { animation-delay: 0.08s; }
+.fade-up-d2 { animation-delay: 0.16s; }
+.fade-up-d3 { animation-delay: 0.24s; }
+.fade-up-d4 { animation-delay: 0.32s; }
+
+.dropdown-enter {
+  animation: dixaDropdownIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-backdrop {
+  animation: dixaBackdropIn 0.22s ease both;
+}
+
+.modal-panel {
+  animation: dixaModalIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.drawer-panel {
+  animation: dixaDrawerIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Scroll-triggered reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Sliding underline for main navigation */
+.nav-underline {
+  position: relative;
+}
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 12px;
+  height: 1.5px;
+  background-color: var(--color-accent-deep);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-underline:hover::after,
+.nav-underline.is-active::after {
+  transform: scaleX(1);
+}
+
+/* Subtle sheen hover on glitter banners */
+.glitter-band {
+  position: relative;
+  overflow: hidden;
+}
+.glitter-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-position: -200% 0;
+  transition: background-position 0.9s ease;
+}
+.glitter-band:hover::after {
+  background-position: 200% 0;
+}
+
+/* Editorial card lift */
+.editorial-card-lift {
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.editorial-card-lift:hover {
+  transform: translateY(-5px);
+}
+
+/* Respect user motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .page-enter,
+  .hero-ken-burns img,
+  .fade-up,
+  .dropdown-enter,
+  .modal-backdrop,
+  .modal-panel,
+  .drawer-panel {
+    animation: none !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .editorial-card-lift,
+  .nav-underline::after,
+  .glitter-band::after {
+    transition: none !important;
+  }
+}

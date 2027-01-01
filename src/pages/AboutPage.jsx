@@ -12,7 +12,7 @@ export default function AboutPage() {
       {/* Signature Page 2 "About Me" Antique Gold Script + Serif Layout */}
       <section className="py-12 md:py-16">
         <div className="editorial-wrapper max-w-[920px]">
-          <div className="text-center mb-8 md:mb-10">
+          <div className="fade-up text-center mb-8 md:mb-10">
             <h1 className="inline-flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-5 md:gap-x-6 leading-none">
               <span className="script-gold text-[54px] sm:text-[78px] md:text-[94px] 2xl:text-[110px]">
                 {about.scriptTitle || "About"}
@@ -30,12 +30,12 @@ export default function AboutPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-12 items-center">
-            <div className="md:col-span-6">
-              <div className="p-2.5 bg-white border border-[var(--color-border)] shadow-sm">
+            <div className="md:col-span-6 fade-up fade-up-d1">
+              <div className="p-2.5 bg-white border border-[var(--color-border)] shadow-sm editorial-card-lift">
                 <EditorialImage image={about.portrait} defaultAspect="4 / 5" />
               </div>
             </div>
-            <div className="md:col-span-6 text-center md:text-left">
+            <div className="md:col-span-6 text-center md:text-left fade-up fade-up-d2">
               {about.eyebrow && (
                 <div className="ui-label text-[9px] text-[var(--color-plum)] mb-3">
                   {about.eyebrow}

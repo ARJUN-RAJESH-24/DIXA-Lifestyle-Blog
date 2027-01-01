@@ -70,7 +70,8 @@ export default function SpotlightCarousel({
           )}
 
           <div
-            className={`grid grid-cols-1 gap-6 ${
+            key={current}
+            className={`fade-up grid grid-cols-1 gap-6 ${
               count === 2
                 ? "sm:grid-cols-2"
                 : count === 4

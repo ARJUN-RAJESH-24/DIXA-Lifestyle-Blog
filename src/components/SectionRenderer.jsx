@@ -7,6 +7,7 @@ import PostCard from "./PostCard";
 import SpotlightCarousel from "./SpotlightCarousel";
 import InstagramStrip from "./InstagramStrip";
 import NewsletterBox from "./NewsletterBox";
+import ScrollReveal from "./ScrollReveal";
 import { safeHref } from "../lib/types";
 
 export default function SectionRenderer({ section }) {
@@ -35,7 +36,7 @@ export default function SectionRenderer({ section }) {
               className="relative overflow-hidden border border-[var(--color-border)] shadow-sm flex items-center"
               style={{ minHeight: `clamp(300px, 44vw, ${Math.max(heightPx, 500)}px)` }}
             >
-              <div className="absolute inset-0">
+              <div className="hero-ken-burns absolute inset-0">
                 <EditorialImage image={d.image} fillParent />
               </div>
               {d.showTextOverlay !== false && (
@@ -52,7 +53,7 @@ export default function SectionRenderer({ section }) {
                 >
                   {d.eyebrow && (
                     <span
-                      className={`ui-label text-[8.5px] sm:text-[9.5px] tracking-[2.2px] sm:tracking-[3px] mb-2.5 sm:mb-3 ${
+                      className={`fade-up fade-up-d1 ui-label text-[8.5px] sm:text-[9.5px] tracking-[2.2px] sm:tracking-[3px] mb-2.5 sm:mb-3 ${
                         isLeft ? "text-[var(--color-plum)]" : "text-white/90"
                       }`}
                     >
@@ -61,7 +62,7 @@ export default function SectionRenderer({ section }) {
                   )}
                   {d.title && (
                     <h2
-                      className={`font-heading text-[26px] sm:text-[38px] md:text-[48px] 2xl:text-[56px] leading-[1.08] max-w-[290px] sm:max-w-[480px] 2xl:max-w-[560px] ${
+                      className={`fade-up fade-up-d2 font-heading text-[26px] sm:text-[38px] md:text-[48px] 2xl:text-[56px] leading-[1.08] max-w-[290px] sm:max-w-[480px] 2xl:max-w-[560px] ${
                         isLeft ? "text-[var(--color-ink)]" : "text-white drop-shadow-sm"
                       }`}
                     >
@@ -70,7 +71,7 @@ export default function SectionRenderer({ section }) {
                   )}
                   {d.subtitle && (
                     <p
-                      className={`text-[15px] sm:text-[18px] leading-relaxed max-w-[280px] sm:max-w-[440px] mt-3 ${
+                      className={`fade-up fade-up-d3 text-[15px] sm:text-[18px] leading-relaxed max-w-[280px] sm:max-w-[440px] mt-3 ${
                         isLeft ? "text-[var(--color-plum)]" : "text-white/95 drop-shadow-sm"
                       }`}
                     >
@@ -83,14 +84,14 @@ export default function SectionRenderer({ section }) {
                         href={safeHref(d.ctaLink)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-5 sm:mt-6 px-6 sm:px-7 py-3 min-h-[42px] inline-flex items-center bg-[var(--color-plum)] text-white ui-label text-[9px] sm:text-[9.5px] hover:bg-[var(--color-accent-deep)] transition-colors shadow-sm"
+                        className="fade-up fade-up-d4 mt-5 sm:mt-6 px-6 sm:px-7 py-3 min-h-[42px] inline-flex items-center bg-[var(--color-plum)] text-white ui-label text-[9px] sm:text-[9.5px] hover:bg-[var(--color-accent-deep)] hover:-translate-y-0.5 transition-all shadow-sm"
                       >
                         {d.ctaLabel}
                       </a>
                     ) : (
                       <Link
                         to={d.ctaLink || "/"}
-                        className="mt-5 sm:mt-6 px-6 sm:px-7 py-3 min-h-[42px] inline-flex items-center bg-[var(--color-plum)] text-white ui-label text-[9px] sm:text-[9.5px] hover:bg-[var(--color-accent-deep)] transition-colors shadow-sm"
+                        className="fade-up fade-up-d4 mt-5 sm:mt-6 px-6 sm:px-7 py-3 min-h-[42px] inline-flex items-center bg-[var(--color-plum)] text-white ui-label text-[9px] sm:text-[9.5px] hover:bg-[var(--color-accent-deep)] hover:-translate-y-0.5 transition-all shadow-sm"
                       >
                         {d.ctaLabel}
                       </Link>
@@ -107,7 +108,7 @@ export default function SectionRenderer({ section }) {
       const navItems = site.mainNav || [];
       return (
         <section className="py-10 md:py-12 border-b border-[var(--color-border)]">
-          <div className="editorial-wrapper max-w-[680px] text-center">
+          <ScrollReveal className="editorial-wrapper max-w-[680px] text-center">
             <div className="mb-6">
               <h2 className="script-gold text-[48px] md:text-[58px] leading-none">
                 {d.scriptHeading || "Menu"}
@@ -118,13 +119,13 @@ export default function SectionRenderer({ section }) {
                 <Link
                   key={item.id}
                   to={item.to}
-                  className="font-heading text-[22px] sm:text-[26px] md:text-[28px] leading-[1.2] tracking-[0.12em] uppercase text-[var(--color-ink)] hover:text-[var(--color-accent-deep)] transition-colors"
+                  className="font-heading text-[22px] sm:text-[26px] md:text-[28px] leading-[1.2] tracking-[0.12em] uppercase text-[var(--color-ink)] hover:text-[var(--color-accent-deep)] hover:tracking-[0.18em] transition-all duration-300"
                 >
                   {item.label}
                 </Link>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </section>
       );
     }
@@ -163,15 +164,16 @@ export default function SectionRenderer({ section }) {
             )}
 
             <div className={`grid ${gridColsClass} gap-x-7 gap-y-12`}>
-              {paged.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  categoryName={categoryMap[post.category] || post.category}
-                  showExcerpt={d.showExcerpt !== false}
-                  showMeta={d.showMeta !== false}
-                  showShare={d.showShare !== false}
-                />
+              {paged.map((post, i) => (
+                <ScrollReveal key={post.id} delay={Math.min(i, 5) * 65}>
+                  <PostCard
+                    post={post}
+                    categoryName={categoryMap[post.category] || post.category}
+                    showExcerpt={d.showExcerpt !== false}
+                    showMeta={d.showMeta !== false}
+                    showShare={d.showShare !== false}
+                  />
+                </ScrollReveal>
               ))}
             </div>
 
@@ -334,7 +336,7 @@ export default function SectionRenderer({ section }) {
               className="relative overflow-hidden flex items-center justify-center"
               style={{ minHeight: `clamp(220px, 34vw, ${d.height || 360}px)` }}
             >
-              <div className="absolute inset-0">
+              <div className="hero-ken-burns absolute inset-0">
                 <EditorialImage image={d.image} fillParent />
               </div>
               <div

@@ -235,20 +235,27 @@ export default function Header() {
                 >
                   <Link
                     to={item.to}
-                    className={`h-[48px] lg:h-[52px] px-3 md:px-3.5 lg:px-5 2xl:px-6 flex items-center gap-1 ui-label text-[8.5px] lg:text-[9.5px] whitespace-nowrap transition-colors ${
+                    className={`nav-underline h-[48px] lg:h-[52px] px-3 md:px-3.5 lg:px-5 2xl:px-6 flex items-center gap-1 ui-label text-[8.5px] lg:text-[9.5px] whitespace-nowrap transition-colors ${
                       active
-                        ? "text-[var(--color-ink)] border-b-2 border-[var(--color-accent)]"
-                        : "text-[var(--color-ink)] hover:text-[#555]"
+                        ? "is-active text-[var(--color-accent-deep)]"
+                        : "text-[var(--color-ink)] hover:text-[var(--color-accent-deep)]"
                     }`}
                   >
                     <span>{item.label}</span>
-                    {hasChildren && <ChevronDown size={10} className="opacity-60" />}
+                    {hasChildren && (
+                      <ChevronDown
+                        size={10}
+                        className={`opacity-60 transition-transform duration-200 ${
+                          openDropdown === item.id ? "rotate-180" : ""
+                        }`}
+                      />
+                    )}
                   </Link>
 
-                  {/* Urban Diaries dark #1a1a1a dropdown */}
+                  {/* Dark dropdown with smooth entrance */}
                   {hasChildren && openDropdown === item.id && (
                     <div
-                      className="absolute left-0 top-full min-w-[210px] py-3 shadow-lg z-50"
+                      className="dropdown-enter absolute left-0 top-full min-w-[210px] py-3 shadow-lg z-50"
                       style={{
                         backgroundColor: "var(--color-dark)",
                         color: "var(--color-dark-text)",
@@ -279,9 +286,9 @@ export default function Header() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 md:hidden" onClick={() => setMobileOpen(false)}>
+        <div className="modal-backdrop fixed inset-0 z-50 bg-black/50 md:hidden" onClick={() => setMobileOpen(false)}>
           <div
-            className="w-[82%] max-w-[320px] h-full bg-[var(--color-bg)] p-6 flex flex-col overflow-y-auto"
+            className="drawer-panel w-[82%] max-w-[320px] h-full bg-[var(--color-bg)] p-6 flex flex-col overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-[var(--color-border)]">

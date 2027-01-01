@@ -270,7 +270,7 @@ export default function SubscriptionPage() {
                 : "md:grid-cols-2 lg:grid-cols-3"
           }`}
         >
-          {plans.map((plan) => {
+          {plans.map((plan, idx) => {
             const isPopular = !!plan.popular;
             const tone = plan.tone || (isPopular ? "pink" : "blush");
             const cardBg =
@@ -288,7 +288,8 @@ export default function SubscriptionPage() {
             return (
               <div
                 key={plan.id}
-                className={`relative min-w-0 rounded-xl border p-5 sm:p-7 flex flex-col transition-transform duration-300 hover:-translate-y-1 ${cardBg}`}
+                style={{ animationDelay: `${idx * 90}ms` }}
+                className={`fade-up relative min-w-0 rounded-xl border p-5 sm:p-7 flex flex-col transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${cardBg}`}
               >
                 {plan.badge && (
                   <div className="absolute -top-3.5 right-5 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[9px] ui-label font-semibold bg-[var(--color-plum)] text-white shadow-sm">
@@ -415,11 +416,11 @@ export default function SubscriptionPage() {
       {/* Checkout Modal */}
       {selectedPlan && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="modal-backdrop fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => !busy && setSelectedPlan(null)}
         >
           <div
-            className="bg-[var(--color-bg)] border border-[var(--color-border)] rounded-xl max-w-[460px] w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 shadow-2xl relative"
+            className="modal-panel bg-[var(--color-bg)] border border-[var(--color-border)] rounded-xl max-w-[460px] w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button

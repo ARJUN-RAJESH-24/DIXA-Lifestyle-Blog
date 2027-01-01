@@ -61,11 +61,11 @@ export default function InstagramStrip({ items = [], heading = "Instagram", colu
       {/* Lightbox */}
       {active && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          className="modal-backdrop fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setActive(null)}
         >
           <div
-            className="bg-[var(--color-bg)] max-w-[540px] w-full max-h-[92vh] overflow-y-auto shadow-2xl relative"
+            className="modal-panel bg-[var(--color-bg)] max-w-[540px] w-full max-h-[92vh] overflow-y-auto shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
