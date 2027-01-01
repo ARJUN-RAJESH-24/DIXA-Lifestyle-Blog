@@ -33,23 +33,23 @@ export default function SectionRenderer({ section }) {
           <div className="editorial-wrapper">
             <div
               className="relative overflow-hidden border border-[var(--color-border)] shadow-sm"
-              style={{ height: `clamp(300px, 48vw, ${heightPx}px)` }}
+              style={{ height: `clamp(320px, 44vw, ${Math.max(heightPx, 520)}px)` }}
             >
               <EditorialImage image={d.image} fillParent />
               {d.showTextOverlay !== false && (
                 <div
-                  className={`absolute inset-0 flex flex-col justify-center px-7 sm:px-12 md:px-16 ${
+                  className={`absolute inset-0 flex flex-col justify-center px-5 sm:px-10 md:px-16 ${
                     isLeft ? "items-start text-left" : "items-center text-center"
                   }`}
                   style={{
                     background: isLeft
-                      ? `linear-gradient(90deg, rgba(253,232,242,${Math.max(overlay, 0.55)}) 0%, rgba(253,232,242,${overlay}) 52%, transparent 100%)`
+                      ? `linear-gradient(90deg, rgba(253,232,242,0.88) 0%, rgba(253,232,242,${Math.max(overlay, 0.55)}) 52%, rgba(253,232,242,0.08) 100%)`
                       : `rgba(21,7,12,${overlay})`,
                   }}
                 >
                   {d.eyebrow && (
                     <span
-                      className={`ui-label text-[9.5px] tracking-[3px] mb-3 ${
+                      className={`ui-label text-[8.5px] sm:text-[9.5px] tracking-[2.2px] sm:tracking-[3px] mb-2.5 sm:mb-3 ${
                         isLeft ? "text-[var(--color-plum)]" : "text-white/90"
                       }`}
                     >
@@ -58,7 +58,7 @@ export default function SectionRenderer({ section }) {
                   )}
                   {d.title && (
                     <h2
-                      className={`font-heading text-[32px] sm:text-[42px] md:text-[50px] leading-[1.08] max-w-[520px] ${
+                      className={`font-heading text-[26px] sm:text-[38px] md:text-[48px] 2xl:text-[56px] leading-[1.08] max-w-[290px] sm:max-w-[480px] 2xl:max-w-[560px] ${
                         isLeft ? "text-[var(--color-ink)]" : "text-white drop-shadow-sm"
                       }`}
                     >
@@ -67,7 +67,7 @@ export default function SectionRenderer({ section }) {
                   )}
                   {d.subtitle && (
                     <p
-                      className={`text-[16px] sm:text-[18px] leading-relaxed max-w-[440px] mt-3.5 ${
+                      className={`text-[15px] sm:text-[18px] leading-relaxed max-w-[280px] sm:max-w-[440px] mt-3 ${
                         isLeft ? "text-[var(--color-plum)]" : "text-white/95 drop-shadow-sm"
                       }`}
                     >
@@ -80,14 +80,14 @@ export default function SectionRenderer({ section }) {
                         href={safeHref(d.ctaLink)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-6 px-7 py-3 bg-[var(--color-plum)] text-white ui-label text-[9.5px] hover:bg-[var(--color-accent-deep)] transition-colors shadow-sm"
+                        className="mt-5 sm:mt-6 px-6 sm:px-7 py-3 min-h-[42px] inline-flex items-center bg-[var(--color-plum)] text-white ui-label text-[9px] sm:text-[9.5px] hover:bg-[var(--color-accent-deep)] transition-colors shadow-sm"
                       >
                         {d.ctaLabel}
                       </a>
                     ) : (
                       <Link
                         to={d.ctaLink || "/"}
-                        className="mt-6 px-7 py-3 bg-[var(--color-plum)] text-white ui-label text-[9.5px] hover:bg-[var(--color-accent-deep)] transition-colors shadow-sm"
+                        className="mt-5 sm:mt-6 px-6 sm:px-7 py-3 min-h-[42px] inline-flex items-center bg-[var(--color-plum)] text-white ui-label text-[9px] sm:text-[9.5px] hover:bg-[var(--color-accent-deep)] transition-colors shadow-sm"
                       >
                         {d.ctaLabel}
                       </Link>

@@ -11,7 +11,7 @@ export default function DixaWordmark({ text = "DIXA", pink = "#ef92ba", deepPink
   return (
     <svg
       viewBox={`0 0 ${vbWidth} 150`}
-      className={`w-full max-w-[440px] h-auto mx-auto select-none ${className}`}
+      className={`w-full max-w-[260px] sm:max-w-[380px] md:max-w-[440px] 2xl:max-w-[520px] h-auto mx-auto select-none ${className}`}
       role="img"
       aria-label={clean}
     >

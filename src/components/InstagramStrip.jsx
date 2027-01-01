@@ -65,7 +65,7 @@ export default function InstagramStrip({ items = [], heading = "Instagram", colu
           onClick={() => setActive(null)}
         >
           <div
-            className="bg-[var(--color-bg)] max-w-[540px] w-full overflow-hidden shadow-2xl relative"
+            className="bg-[var(--color-bg)] max-w-[540px] w-full max-h-[92vh] overflow-y-auto shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button

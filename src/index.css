@@ -34,6 +34,7 @@
     background-color: var(--color-bg);
     color: var(--color-ink);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -43,8 +44,9 @@
     font-size: var(--body-font-size);
     line-height: var(--body-line-height);
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
     position: relative;
+    -webkit-text-size-adjust: 100%;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -144,17 +146,72 @@
 }
 
 .with-side-borders {
-  padding-left: var(--side-border-width);
-  padding-right: var(--side-border-width);
+  padding-left: calc(var(--side-border-width) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--side-border-width) + env(safe-area-inset-right, 0px));
 }
 
-@media (max-width: 767px) {
+/* Small smartphones (320px–480px) */
+@media (max-width: 480px) {
+  .side-border-strip {
+    width: min(var(--side-border-width), 10px);
+  }
+  .with-side-borders {
+    padding-left: calc(min(var(--side-border-width), 10px) + env(safe-area-inset-left, 0px));
+    padding-right: calc(min(var(--side-border-width), 10px) + env(safe-area-inset-right, 0px));
+  }
+  .editorial-wrapper {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+}
+
+/* Large smartphones (481px–767px) */
+@media (min-width: 481px) and (max-width: 767px) {
   .side-border-strip {
     width: min(var(--side-border-width), 16px);
   }
   .with-side-borders {
-    padding-left: min(var(--side-border-width), 16px);
-    padding-right: min(var(--side-border-width), 16px);
+    padding-left: calc(min(var(--side-border-width), 16px) + env(safe-area-inset-left, 0px));
+    padding-right: calc(min(var(--side-border-width), 16px) + env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Tablets portrait & compact laptops (768px–1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .side-border-strip {
+    width: min(var(--side-border-width), 28px);
+  }
+  .with-side-borders {
+    padding-left: min(var(--side-border-width), 28px);
+    padding-right: min(var(--side-border-width), 28px);
+  }
+}
+
+/* Wide desktop / Full HD (1680px–2199px) */
+@media (min-width: 1680px) {
+  .side-border-strip {
+    width: max(var(--side-border-width), 72px);
+  }
+  .with-side-borders {
+    padding-left: max(var(--side-border-width), 72px);
+    padding-right: max(var(--side-border-width), 72px);
+  }
+  .editorial-wrapper {
+    max-width: max(var(--container-width), 1280px);
+  }
+}
+
+/* Ultrawide monitors (2200px+ / 3440px) */
+@media (min-width: 2200px) {
+  .side-border-strip {
+    width: max(var(--side-border-width), clamp(96px, 6vw, 150px));
+  }
+  .with-side-borders {
+    padding-left: max(var(--side-border-width), clamp(96px, 6vw, 150px));
+    padding-right: max(var(--side-border-width), clamp(96px, 6vw, 150px));
+  }
+  .editorial-wrapper {
+    max-width: max(var(--container-width), 1480px);
   }
 }
 

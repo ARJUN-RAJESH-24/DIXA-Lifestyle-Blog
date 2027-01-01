@@ -179,13 +179,13 @@ export default function Header() {
       )}
 
       {/* Centered Masthead / Logo */}
-      <div className="editorial-wrapper py-7 md:py-9 text-center">
-        <Link to="/" className="inline-block group">
+      <div className="editorial-wrapper py-5 sm:py-7 md:py-9 text-center">
+        <Link to="/" className="inline-block group max-w-full">
           {site.brand?.logoMode === "image" && site.brand?.logoImage?.src ? (
             <img
               src={resolveApiUrl(site.brand.logoImage.src)}
               alt={site.brand.name}
-              className="max-h-24 md:max-h-28 w-auto mx-auto object-contain"
+              className="max-h-20 sm:max-h-24 md:max-h-28 w-auto mx-auto object-contain"
               style={{ width: `${site.brand.logoImage.widthPct || 100}%`, maxWidth: 480 }}
             />
           ) : site.brand?.logoMode === "dixa" ? (
@@ -196,18 +196,18 @@ export default function Header() {
                 deepPink={site.theme?.accentDeep || "#db5c9d"}
               />
               {site.brand?.tagline && (
-                <p className="ui-label text-[9px] text-[var(--color-muted)] -mt-1 tracking-[3.5px]">
+                <p className="ui-label text-[8px] sm:text-[9px] text-[var(--color-muted)] -mt-0.5 sm:-mt-1 tracking-[2px] sm:tracking-[3.5px]">
                   {site.brand.tagline}
                 </p>
               )}
             </div>
           ) : (
             <div>
-              <h1 className="font-heading text-[42px] sm:text-[54px] md:text-[62px] leading-none tracking-[0.04em] text-[var(--color-ink)] transition-opacity group-hover:opacity-80">
+              <h1 className="font-heading text-[36px] sm:text-[52px] md:text-[62px] 2xl:text-[72px] leading-none tracking-[0.04em] text-[var(--color-ink)] transition-opacity group-hover:opacity-80">
                 {site.brand?.name}
               </h1>
               {site.brand?.tagline && (
-                <p className="ui-label text-[9px] text-[var(--color-muted)] mt-2.5 tracking-[3px]">
+                <p className="ui-label text-[8px] sm:text-[9px] text-[var(--color-muted)] mt-2.5 tracking-[2px] sm:tracking-[3px]">
                   {site.brand.tagline}
                 </p>
               )}
@@ -235,7 +235,7 @@ export default function Header() {
                 >
                   <Link
                     to={item.to}
-                    className={`h-[52px] px-4 lg:px-5 flex items-center gap-1 ui-label text-[9px] whitespace-nowrap transition-colors ${
+                    className={`h-[48px] lg:h-[52px] px-3 md:px-3.5 lg:px-5 2xl:px-6 flex items-center gap-1 ui-label text-[8.5px] lg:text-[9.5px] whitespace-nowrap transition-colors ${
                       active
                         ? "text-[var(--color-ink)] border-b-2 border-[var(--color-accent)]"
                         : "text-[var(--color-ink)] hover:text-[#555]"

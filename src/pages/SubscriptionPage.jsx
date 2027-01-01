@@ -198,7 +198,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="py-12 md:py-16">
-      <div className="editorial-wrapper max-w-[1140px]">
+      <div className="editorial-wrapper">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
@@ -260,14 +260,14 @@ export default function SubscriptionPage() {
           </div>
         )}
 
-        {/* 3-Tier Cards */}
+        {/* 3-Tier Cards (roomy 2-col on tablet portrait, 3-col on desktop/ultrawide) */}
         <div
-          className={`grid grid-cols-1 gap-6 items-stretch ${
+          className={`grid grid-cols-1 gap-5 sm:gap-6 items-stretch ${
             plans.length === 2
               ? "md:grid-cols-2 max-w-[820px] mx-auto"
               : plans.length >= 4
-                ? "md:grid-cols-2 lg:grid-cols-4"
-                : "md:grid-cols-3"
+                ? "md:grid-cols-2 xl:grid-cols-4"
+                : "md:grid-cols-2 lg:grid-cols-3"
           }`}
         >
           {plans.map((plan) => {
@@ -419,7 +419,7 @@ export default function SubscriptionPage() {
           onClick={() => !busy && setSelectedPlan(null)}
         >
           <div
-            className="bg-[var(--color-bg)] border border-[var(--color-border)] rounded-xl max-w-[460px] w-full p-7 shadow-2xl relative"
+            className="bg-[var(--color-bg)] border border-[var(--color-border)] rounded-xl max-w-[460px] w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button

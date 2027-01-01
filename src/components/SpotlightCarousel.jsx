@@ -54,7 +54,7 @@ export default function SpotlightCarousel({
                 type="button"
                 onClick={prev}
                 aria-label="Previous spotlight"
-                className="hidden sm:flex items-center justify-center w-10 h-10 bg-white/95 border border-[var(--color-border)] shadow-sm text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors absolute -left-4 top-[38%] -translate-y-1/2 z-10"
+                className="hidden sm:flex items-center justify-center w-9 h-9 lg:w-10 lg:h-10 bg-white/95 border border-[var(--color-border)] shadow-sm text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors absolute left-1 lg:-left-3 xl:-left-5 top-[38%] -translate-y-1/2 z-10"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -62,7 +62,7 @@ export default function SpotlightCarousel({
                 type="button"
                 onClick={next}
                 aria-label="Next spotlight"
-                className="hidden sm:flex items-center justify-center w-10 h-10 bg-white/95 border border-[var(--color-border)] shadow-sm text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors absolute -right-4 top-[38%] -translate-y-1/2 z-10"
+                className="hidden sm:flex items-center justify-center w-9 h-9 lg:w-10 lg:h-10 bg-white/95 border border-[var(--color-border)] shadow-sm text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors absolute right-1 lg:-right-3 xl:-right-5 top-[38%] -translate-y-1/2 z-10"
               >
                 <ChevronRight size={18} />
               </button>
@@ -75,7 +75,7 @@ export default function SpotlightCarousel({
                 ? "sm:grid-cols-2"
                 : count === 4
                   ? "sm:grid-cols-2 lg:grid-cols-4"
-                  : "sm:grid-cols-3"
+                  : "sm:grid-cols-2 lg:grid-cols-3"
             }`}
           >
             {visible.map((item) => {

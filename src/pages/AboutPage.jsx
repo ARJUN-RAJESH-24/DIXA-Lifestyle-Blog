@@ -13,12 +13,12 @@ export default function AboutPage() {
       <section className="py-12 md:py-16">
         <div className="editorial-wrapper max-w-[920px]">
           <div className="text-center mb-8 md:mb-10">
-            <h1 className="inline-flex flex-wrap items-baseline justify-center gap-x-4 md:gap-x-6 leading-none">
-              <span className="script-gold text-[66px] sm:text-[84px] md:text-[98px]">
+            <h1 className="inline-flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-5 md:gap-x-6 leading-none">
+              <span className="script-gold text-[54px] sm:text-[78px] md:text-[94px] 2xl:text-[110px]">
                 {about.scriptTitle || "About"}
               </span>
               <span
-                className="font-heading text-[48px] sm:text-[64px] md:text-[74px] tracking-[0.04em]"
+                className="font-heading text-[40px] sm:text-[60px] md:text-[72px] 2xl:text-[82px] tracking-[0.04em]"
                 style={{
                   color: "var(--color-gold)",
                   textShadow: "0 2px 10px rgba(166, 146, 78, 0.16)",
