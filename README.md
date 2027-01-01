@@ -16,6 +16,7 @@ A multipage luxury lifestyle and editorial platform built for **DIXA**, featurin
 | **Routing** | React Router 7 | Client-side multipage navigation (`/`, `/posts`, `/category/:slug`, `/post/:slug`, `/about`, `/contact`, `/subscription`, `/page/:slug`, `/admin`) |
 | **Styling & Design** | Tailwind CSS 3, PostCSS, CSS Custom Properties | Responsive editorial layout, dynamic live theme tokens, side borders & background textures |
 | **Typography & Icons** | Google Fonts (`Bodoni Moda`, `Cormorant Garamond`, `Great Vibes`, `Montserrat`, `Suranna`, `Michroma`) + Custom `.ttf/.otf/.woff/.woff2` uploads, Lucide React | Dynamic font loading and crisp UI iconography |
+| **Animations & Motion** | Pure CSS Keyframes (`transform`/`opacity`), `IntersectionObserver` (`ScrollReveal.jsx`), `prefers-reduced-motion` | Zero-dependency page transitions, scroll reveals, Ken Burns hero settle, hover sheen, sliding nav underline & modal/drawer animations |
 | **Branding & Media** | Custom inline SVG wordmark (`DixaWordmark.jsx`), custom SVG favicon (`public/favicon.svg`), Web Canvas compression | Razor-sharp arched 3D pink `DIXA` logo, browser tab icon, `theme-color`, and image optimization |
 | **Edge Backend (Active Production)** | Cloudflare Pages Functions / Workers (`worker/index.js`, `functions/`) | Zero-cold-start 24/7 serverless API on the same origin as the frontend |
 | **Primary Database (Active Production)** | Cloudflare D1 (`worker/schema.sql`) | Serverless SQLite storing CMS site content, admin users, orders, active members, newsletter signups, contact messages & uploaded media |
@@ -66,7 +67,8 @@ A multipage luxury lifestyle and editorial platform built for **DIXA**, featurin
 
 ---
 
-## Responsive & Content-Resilient Design
+## Responsive, Motion & Content-Resilient Design
+- **Editorial Animations & Transitions** — Smooth route page-enter fade/rise, `IntersectionObserver` scroll reveals (`ScrollReveal.jsx`), slow Ken Burns zoom settle on the hero banner, staggered hero/subscription card entrances, sliding pink nav underline, animated dropdowns & mobile drawer, glitter-banner sheen sweep on hover, card lift + arrow nudge, Spotlight carousel fade, and modal/lightbox scale-ins — all GPU-accelerated with zero extra libraries and full `prefers-reduced-motion` accessibility.
 - **Smartphones (`320px–767px`)** — Slimmer `10px–16px` pink leopard borders, `viewport-fit=cover` safe-area padding for notched devices, touch-friendly tap targets, fluid typography, and scrollable modals.
 - **Tablets (`768px–1024px`)** — Balanced `28px` side borders, roomy 2-column Subscription & Spotlight grids, and single-row navigation.
 - **Desktops & Ultrawide (`1680px–3440px+`)** — `.editorial-wrapper` scales smoothly up to `1280px–1480px` with proportional `72px–150px` pink leopard side framing.
@@ -99,7 +101,7 @@ A multipage luxury lifestyle and editorial platform built for **DIXA**, featurin
 │   ├── db.js
 │   └── index.js
 ├── src/
-│   ├── components/         # Layout, DixaWordmark, SectionRenderer, ImageEditorModal, Admin tabs
+│   ├── components/         # Layout, DixaWordmark, ScrollReveal, SectionRenderer, ImageEditorModal, Admin tabs
 │   ├── context/            # SiteContext (API sync, cross-tab sync, auth, undo/redo)
 │   ├── data/               # Default DIXA content & INR subscription plans
 │   ├── lib/                # API client, Google Fonts sanitizer/loader, IndexedDB, helpers
