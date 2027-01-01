@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Facebook, Instagram, Share2, Youtube } from "lucide-react";
+import { Facebook, Github, Instagram, Share2, Youtube } from "lucide-react";
 import { useSite } from "../context/SiteContext";
 import { safeHref } from "../lib/types";
 import NewsletterBox from "./NewsletterBox";
@@ -98,15 +98,21 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Copyright strip */}
+      {/* Copyright & Creator Watermark */}
       <div className="border-t border-[#efefef] py-5">
         <div className="editorial-wrapper flex flex-col sm:flex-row items-center justify-between gap-2 text-center">
           <p className="ui-label text-[8.5px] text-[var(--color-muted)]">
             {site.brand?.copyright || `© ${new Date().getFullYear()} ${site.brand?.name}`}
           </p>
-          <p className="ui-label text-[8.5px] text-[var(--color-muted)]">
-            {site.brand?.location}
-          </p>
+          <a
+            href="https://github.com/ARJUN-RAJESH-24"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 ui-label text-[8.5px] text-[var(--color-muted)] hover:text-[var(--color-accent-deep)] transition-colors"
+          >
+            <span>Made by Arjun Rajesh</span>
+            <Github size={11} />
+          </a>
         </div>
       </div>
     </footer>
