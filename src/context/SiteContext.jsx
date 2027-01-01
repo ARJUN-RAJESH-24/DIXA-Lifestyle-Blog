@@ -52,18 +52,6 @@ function mergeWithDefaults(stored) {
     nextSub.currency = "₹";
     nextSub.plans = DEFAULT_SITE_DATA.subscriptionPage.plans;
   }
-  if (Array.isArray(nextSub.trustBadges)) {
-    nextSub.trustBadges = nextSub.trustBadges.map((b) =>
-      b === "UPI, Cards & Netbanking" ? "UPI QR payment only" : b
-    );
-  }
-  if (Array.isArray(nextSub.plans)) {
-    nextSub.plans = nextSub.plans.map((pl) =>
-      pl.ctaSubnote === "UPI, Cards & Netbanking · Cancel anytime"
-        ? { ...pl, ctaSubnote: "Pay exact amount via UPI QR · Cancel anytime" }
-        : pl
-    );
-  }
   return {
     ...DEFAULT_SITE_DATA,
     ...stored,

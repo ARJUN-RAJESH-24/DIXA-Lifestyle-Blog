@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   Check,
   CheckCircle2,
+  CreditCard,
   Gift,
   ShieldCheck,
   Smartphone,
@@ -133,34 +134,6 @@ export default function SubscriptionPage() {
         theme: {
           color: site.theme?.plum || "#64384f",
         },
-        config: {
-          display: {
-            blocks: {
-              upi_qr: {
-                name: "Scan UPI QR to Pay",
-                instruments: [
-                  {
-                    method: "upi",
-                    flows: ["qr"],
-                  },
-                ],
-              },
-            },
-            hide: [
-              { method: "card" },
-              { method: "netbanking" },
-              { method: "wallet" },
-              { method: "emi" },
-              { method: "paylater" },
-              { method: "cardless_emi" },
-              { method: "bank_transfer" },
-            ],
-            sequence: ["block.upi_qr"],
-            preferences: {
-              show_default_blocks: false,
-            },
-          },
-        },
         modal: {
           ondismiss: () => setBusy(false),
         },
@@ -216,7 +189,7 @@ export default function SubscriptionPage() {
               </p>
             )}
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] font-ui normal-case tracking-[0.3px] text-[var(--color-muted)]">
-              {(sub.trustBadges || ["UPI QR payment only", "Exact plan amount locked", "Instant member access"]).map((badge, i) => {
+              {(sub.trustBadges || ["UPI, Cards & Netbanking", "Instant access", "Cancel anytime"]).map((badge, i) => {
                 const Icon = i === 0 ? Smartphone : i === 1 ? Gift : ShieldCheck;
                 return (
                   <span key={i} className="inline-flex items-center gap-1.5">
@@ -387,14 +360,17 @@ export default function SubscriptionPage() {
         </div>
 
         {/* Accepted Payment Methods Strip */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-ui normal-case tracking-[0.4px] text-[var(--color-muted)]">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-ui normal-case tracking-[0.4px] text-[var(--color-muted)]">
           <span className="inline-flex items-center gap-1.5 font-medium text-[var(--color-plum)]">
-            <ShieldCheck size={14} /> Secured by Razorpay
+            <ShieldCheck size={14} /> Secured by Razorpay:
           </span>
+          <span>UPI (GPay · PhonePe · Paytm · BHIM · QR)</span>
           <span>•</span>
-          <span className="inline-flex items-center gap-1.5">
-            <Smartphone size={12} /> UPI QR Payment Only (exact plan amount locked)
-          </span>
+          <span className="inline-flex items-center gap-1"><CreditCard size={12} /> Cards</span>
+          <span>•</span>
+          <span>Netbanking</span>
+          <span>•</span>
+          <span>Wallets</span>
         </div>
 
         {/* Bottom Glitter Banner */}
@@ -468,7 +444,7 @@ export default function SubscriptionPage() {
                   <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-[11.5px] font-ui normal-case text-amber-900 flex gap-2">
                     <AlertCircle size={15} className="shrink-0 mt-0.5" />
                     <span>
-                      Razorpay keys are not set yet on the server. Add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> to enable live UPI QR checkout.
+                      Razorpay keys are not set yet in the server <code>.env</code>. Add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> to enable live UPI, Cards &amp; Netbanking checkout.
                     </span>
                   </div>
                 )}
@@ -521,15 +497,15 @@ export default function SubscriptionPage() {
                   className="w-full py-3.5 rounded-lg bg-[var(--color-plum)] text-white ui-label text-[10px] font-semibold hover:bg-[var(--color-accent-deep)] disabled:opacity-60 transition-colors"
                 >
                   {busy
-                    ? "Opening UPI QR..."
+                    ? "Opening Secure Checkout..."
                     : selectedPlan.totalCharge === 0
                       ? "Activate Free Plan"
-                      : `Pay ${currency}${fmt(selectedPlan.totalCharge)} via UPI QR`}
+                      : `Pay ${currency}${fmt(selectedPlan.totalCharge)} via UPI / Card`}
                 </button>
 
                 {selectedPlan.totalCharge > 0 && (
                   <p className="text-center text-[10.5px] font-ui normal-case text-[var(--color-muted)]">
-                    Displays only the exact amount &amp; UPI QR code (GPay, PhonePe, Paytm, BHIM)
+                    Supports GPay, PhonePe, Paytm, BHIM UPI, QR, Cards &amp; Netbanking
                     {payConfig.mode === "test" && " · Test Mode"}
                   </p>
                 )}
