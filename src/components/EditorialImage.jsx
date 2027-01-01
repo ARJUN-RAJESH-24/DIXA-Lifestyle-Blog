@@ -41,7 +41,9 @@ export default function EditorialImage({
       onClick={onClick}
     >
       <div
-        className={`relative overflow-hidden bg-[var(--color-surface)] ${fillParent ? "w-full h-full" : "w-full"}`}
+        className={`relative overflow-hidden bg-[var(--color-surface)] ${
+          fillParent ? "w-full h-full" : "w-full img-pop-frame"
+        }`}
         style={{
           aspectRatio: aspect || undefined,
           borderRadius: img.radius ? `${img.radius}px` : undefined,

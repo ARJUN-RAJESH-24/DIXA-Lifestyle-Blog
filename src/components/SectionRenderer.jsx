@@ -253,7 +253,7 @@ export default function SectionRenderer({ section }) {
               {cards.map((card) => {
                 const isHash = card.link?.startsWith("#");
                 const inner = (
-                  <div className="relative overflow-hidden group cursor-pointer flex items-center justify-center min-h-[175px] sm:aspect-[16/9]">
+                  <div className="img-pop-frame relative overflow-hidden group cursor-pointer flex items-center justify-center min-h-[175px] sm:aspect-[16/9]">
                     <div className="absolute inset-0">
                       <EditorialImage image={card.image} fillParent imgClassName="group-hover:scale-[1.06]" />
                     </div>

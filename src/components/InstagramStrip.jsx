@@ -40,7 +40,7 @@ export default function InstagramStrip({ items = [], heading = "Instagram", colu
               key={item.id}
               type="button"
               onClick={() => setActive(item)}
-              className="relative group overflow-hidden text-left"
+              className="img-pop-frame relative group overflow-hidden text-left"
             >
               <EditorialImage
                 image={item.image}

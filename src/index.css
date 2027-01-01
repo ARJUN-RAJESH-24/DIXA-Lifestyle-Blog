@@ -473,6 +473,19 @@
   transform: translateY(-5px);
 }
 
+/* Subtle image pop-up on hover */
+.img-pop-frame {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.img-pop-frame:hover {
+  transform: translateY(-5px) scale(1.028);
+  box-shadow: 0 14px 30px -10px rgba(100, 56, 79, 0.28);
+  position: relative;
+  z-index: 5;
+}
+
 /* Respect user motion preference */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -493,6 +506,7 @@
     transition: none !important;
   }
   .editorial-card-lift,
+  .img-pop-frame,
   .nav-underline::after,
   .glitter-band::after {
     transition: none !important;

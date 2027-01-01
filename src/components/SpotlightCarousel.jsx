@@ -86,7 +86,7 @@ export default function SpotlightCarousel({
               const isExternal = /^https?:\/\//i.test(targetLink);
               const cardContent = (
                 <div className="group cursor-pointer text-center min-w-0">
-                  <div className="relative overflow-hidden border border-[var(--color-border)]">
+                  <div className="img-pop-frame relative overflow-hidden border border-[var(--color-border)]">
                     <EditorialImage
                       image={item.image}
                       defaultAspect="3 / 2"
